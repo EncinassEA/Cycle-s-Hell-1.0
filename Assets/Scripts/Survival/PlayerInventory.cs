@@ -171,6 +171,9 @@ namespace CyclesHell.Survival
                     case "bedroomkey":
                         labels.Add("LLAVE RECÁMARA");
                         break;
+                    case "mastercellkey":
+                        labels.Add("LLAVE MAESTRA CELDAS");
+                        break;
                     default:
                         labels.Add(key.ToUpperInvariant());
                         break;

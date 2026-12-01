@@ -18,6 +18,12 @@ EditorBuildSettings:
     path: Assets/Scenes/Nivel_03_Tuneles.unity
     guid: 8318546fad7aa1c4987ac7dc3419807c
   - enabled: 1
+    path: Assets/Scenes/Nivel_04_Celdas.unity
+    guid: bf6eba45ca8a54d418e78a98fefd6be1
+  - enabled: 1
+    path: Assets/Scenes/Nivel_05_Escape.unity
+    guid: b270cefe5f58b264c9c6bea1ac24f9a0
+  - enabled: 1
     path: Assets/Scenes/Configuracion.unity
     guid: 03531e79701e25b4c8da17e65acb6896
   - enabled: 1

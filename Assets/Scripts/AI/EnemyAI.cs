@@ -66,8 +66,12 @@ namespace CyclesHell.AI
         [SerializeField] private float attackShakeIntensity = 0.22f;
         [SerializeField] private float attackShakeDuration = 0.34f;
 
+        [Header("Activación")]
+        [SerializeField] private bool startDormant = false;
+
         private NavMeshAgent agent;
         private EnemyState currentState = EnemyState.Patrol;
+        private bool isDormant;
 
         private int currentWaypointIndex;
         private float waypointWaitTimer;
@@ -84,8 +88,9 @@ namespace CyclesHell.AI
         private float doorCheckTimer;
 
         public EnemyState CurrentState => currentState;
-        public bool IsChasing => currentState == EnemyState.Chase || currentState == EnemyState.Attack;
-        public bool IsFleeing => currentState == EnemyState.Flee;
+        public bool IsChasing => !isDormant && (currentState == EnemyState.Chase || currentState == EnemyState.Attack);
+        public bool IsFleeing => !isDormant && currentState == EnemyState.Flee;
+        public bool IsDormant => isDormant;
         public float DistanceToPlayer => playerTransform != null
             ? Vector3.Distance(transform.position, playerTransform.position)
             : float.MaxValue;
@@ -120,12 +125,43 @@ namespace CyclesHell.AI
             }
 
             sceneDoors = FindObjectsByType<DoorInteractable>();
-            EnterState(EnemyState.Patrol);
+            isDormant = startDormant;
+            if (isDormant)
+            {
+                if (agent != null && agent.isOnNavMesh) agent.isStopped = true;
+            }
+            else
+            {
+                EnterState(EnemyState.Patrol);
+            }
+        }
+
+        public void WakeUpAndHunt(Vector3? initialInvestigatePos = null)
+        {
+            isDormant = false;
+            if (!gameObject.activeSelf) gameObject.SetActive(true);
+            if (agent != null && !agent.isOnNavMesh)
+            {
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 3.0f, NavMesh.AllAreas))
+                {
+                    agent.Warp(hit.position);
+                }
+            }
+
+            if (initialInvestigatePos.HasValue)
+            {
+                lastKnownPlayerPos = initialInvestigatePos.Value;
+                EnterState(EnemyState.Investigate);
+            }
+            else
+            {
+                EnterState(EnemyState.Patrol);
+            }
         }
 
         private void Update()
         {
-            if (agent == null || !agent.isOnNavMesh) return;
+            if (isDormant || agent == null || !agent.isOnNavMesh) return;
 
             if (attackCooldownTimer > 0f)
             {
