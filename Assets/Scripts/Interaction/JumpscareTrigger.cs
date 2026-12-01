@@ -19,6 +19,12 @@ namespace CyclesHell.Interaction
         [SerializeField] private float lightBlackoutDuration = 0.65f;
         [SerializeField] private float shakeIntensity = 0.30f;
         [SerializeField] private float shakeDuration = 0.55f;
+        [SerializeField] private float vhsGlitchDuration = 0.70f;
+
+        [Header("Efectos Adicionales Opcionales")]
+        [SerializeField] private bool moveApparitionAcross = false;
+        [SerializeField] private Vector3 apparitionMoveOffset = Vector3.zero;
+        [SerializeField] private bool playMetalSlamSound = false;
 
         [Header("Referencias de Escena")]
         [SerializeField] private GameObject apparitionVisual;
@@ -26,6 +32,8 @@ namespace CyclesHell.Interaction
         [SerializeField] private EnemyProximityFX proximityFX;
 
         private bool hasTriggered;
+        private AudioSource localAudioSource;
+        private AudioClip metalSlamClip;
 
         private void Awake()
         {
@@ -38,6 +46,20 @@ namespace CyclesHell.Interaction
             {
                 proximityFX = FindAnyObjectByType<EnemyProximityFX>();
             }
+
+            if (playMetalSlamSound)
+            {
+                localAudioSource = gameObject.AddComponent<AudioSource>();
+                localAudioSource.playOnAwake = false;
+                localAudioSource.loop = false;
+                localAudioSource.spatialBlend = 0.35f;
+                metalSlamClip = CreateMetalGrateSlamClip();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (metalSlamClip != null) Destroy(metalSlamClip);
         }
 
         private void OnTriggerEnter(Collider other)
@@ -63,6 +85,11 @@ namespace CyclesHell.Interaction
                 HorrorAudioManager.Instance.PlayJumpscareStinger();
             }
 
+            if (playMetalSlamSound && localAudioSource != null && metalSlamClip != null)
+            {
+                localAudioSource.PlayOneShot(metalSlamClip, 0.95f);
+            }
+
             if (CameraShake.Instance != null)
             {
                 CameraShake.Instance.Shake(shakeIntensity, shakeDuration);
@@ -71,18 +98,27 @@ namespace CyclesHell.Interaction
             if (proximityFX == null) proximityFX = FindAnyObjectByType<EnemyProximityFX>();
             if (proximityFX != null)
             {
-                proximityFX.TriggerJumpscareGlitch(0.70f);
+                proximityFX.TriggerJumpscareGlitch(vhsGlitchDuration);
             }
 
-            // Mostrar aparición fugaz orientada hacia el jugador
+            // Mostrar aparición fugaz (estática hacia el jugador o cruzando el túnel)
+            Vector3 appStartPos = Vector3.zero;
             if (apparitionVisual != null)
             {
-                GameObject playerGo = GameObject.FindGameObjectWithTag("Player");
-                if (playerGo != null)
+                appStartPos = apparitionVisual.transform.position;
+                if (moveApparitionAcross && apparitionMoveOffset.sqrMagnitude > 0.01f)
                 {
-                    Vector3 lookPos = playerGo.transform.position;
-                    lookPos.y = apparitionVisual.transform.position.y;
-                    apparitionVisual.transform.LookAt(lookPos);
+                    apparitionVisual.transform.rotation = Quaternion.LookRotation(apparitionMoveOffset.normalized, Vector3.up);
+                }
+                else
+                {
+                    GameObject playerGo = GameObject.FindGameObjectWithTag("Player");
+                    if (playerGo != null)
+                    {
+                        Vector3 lookPos = playerGo.transform.position;
+                        lookPos.y = apparitionVisual.transform.position.y;
+                        apparitionVisual.transform.LookAt(lookPos);
+                    }
                 }
                 apparitionVisual.SetActive(true);
             }
@@ -102,7 +138,23 @@ namespace CyclesHell.Interaction
                 }
             }
 
-            yield return new WaitForSeconds(apparitionDuration);
+            if (apparitionVisual != null && moveApparitionAcross && apparitionMoveOffset.sqrMagnitude > 0.01f)
+            {
+                float t = 0f;
+                while (t < apparitionDuration)
+                {
+                    t += Time.deltaTime;
+                    float norm = Mathf.Clamp01(t / Mathf.Max(0.05f, apparitionDuration));
+                    Vector3 pos = Vector3.Lerp(appStartPos, appStartPos + apparitionMoveOffset, norm);
+                    pos.y += Mathf.Abs(Mathf.Sin(norm * Mathf.PI * 5f)) * 0.06f;
+                    apparitionVisual.transform.position = pos;
+                    yield return null;
+                }
+            }
+            else
+            {
+                yield return new WaitForSeconds(apparitionDuration);
+            }
 
             if (apparitionVisual != null)
             {
@@ -125,6 +177,30 @@ namespace CyclesHell.Interaction
                     }
                 }
             }
+        }
+
+        private static AudioClip CreateMetalGrateSlamClip()
+        {
+            const int sr = 22050;
+            const float dur = 1.05f;
+            int n = Mathf.RoundToInt(sr * dur);
+            float[] data = new float[n];
+            uint rng = 718293u;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                float w = ((rng & 0xFFFF) / 32768f) - 1f;
+                float impact = Mathf.Exp(-t * 15f) * (Mathf.Sin(2f * Mathf.PI * 95f * t) * 0.85f + w * 0.65f);
+                float clang = Mathf.Exp(-t * 4.5f) * (
+                    Mathf.Sin(2f * Mathf.PI * 312f * t) * 0.35f +
+                    Mathf.Sin(2f * Mathf.PI * 468f * t) * 0.28f +
+                    Mathf.Sin(2f * Mathf.PI * 742f * t) * 0.18f);
+                data[i] = Mathf.Clamp(impact + clang, -0.96f, 0.96f);
+            }
+            AudioClip c = AudioClip.Create("SFX_MetalGrateSlam", n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
         }
     }
 }

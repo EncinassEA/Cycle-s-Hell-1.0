@@ -58,7 +58,7 @@ namespace CyclesHell.Camcorder
 
         [TextArea(2, 5)]
         [SerializeField] private string arrivalSubtitle =
-            "NOV. 08. 2004 — 23:05. Llegué a la cabaña. Sus autos siguen aquí... pero nadie responde.";
+            "NOV. 08. 2004 — 23:05. Caso sin resolver. Mis amigos vinieron a investigar reportes de una aparición en esta cabaña y desaparecieron. Voy a entrar a buscarlos.";
 
         private InputAction skipAction;
         private AudioSource audioSrc;

@@ -233,6 +233,29 @@ namespace CyclesHell.AI
         }
 
         /// <summary>
+        /// Atrae a la entidad hacia una fuente de ruido (ej. tablero eléctrico al instalar un fusible).
+        /// Ignora el ruido si está huyendo del Flash UV o en combate directo.
+        /// </summary>
+        public void InvestigateNoise(Vector3 noisePosition, float maxHearingRadius = -1f)
+        {
+            if (agent == null || !agent.isOnNavMesh) return;
+            if (currentState == EnemyState.Flee || currentState == EnemyState.Attack || currentState == EnemyState.Chase) return;
+
+            bool storyBlocksCombat = StoryObjectiveManager.Instance != null &&
+                                     (StoryObjectiveManager.Instance.IsIntroActive || StoryObjectiveManager.Instance.IsVictoryActive);
+            if (storyBlocksCombat) return;
+
+            if (maxHearingRadius > 0f && Vector3.Distance(transform.position, noisePosition) > maxHearingRadius)
+            {
+                return;
+            }
+
+            lastKnownPlayerPos = noisePosition;
+            investigateTimer = 0f;
+            EnterState(EnemyState.Investigate);
+        }
+
+        /// <summary>
         /// Llamado por CamcorderController cuando el Flash Morado (UV) impacta a Sujeto_04 con línea de visión.
         /// </summary>
         public void TriggerUvFlashFlee(Vector3 flashOrigin)

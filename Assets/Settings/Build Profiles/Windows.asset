@@ -20,14 +20,20 @@ MonoBehaviour:
     rid: 1039071675070021731
   m_ActivePlatformGuid: 
   m_AdditionalPlatformBuildSettings: []
-  m_OverrideGlobalSceneList: 1
+  m_OverrideGlobalSceneList: 0
   m_Scenes:
   - m_enabled: 1
-    m_path: Assets/Scenes/nivel1.unity
-    m_guid: f99ad39aa723571448402dcabf452c9c
+    m_path: Assets/Scenes/SampleScene.unity
+    m_guid: 99c9720ab356a0642a771bea13969a05
   - m_enabled: 1
-    m_path: Assets/Scenes/Salir.unity
-    m_guid: 0f001ff78ae6703499feb44b8f03d531
+    m_path: Assets/Scenes/Nivel_01_Cabana.unity
+    m_guid: d801f15ac9df00644b1d17e98312f182
+  - m_enabled: 1
+    m_path: Assets/Scenes/Nivel_PruebaCamara.unity
+    m_guid: eb5576de2801cee4ea22ae548af96180
+  - m_enabled: 1
+    m_path: Assets/Scenes/Nivel_03_Tuneles.unity
+    m_guid: 8318546fad7aa1c4987ac7dc3419807c
   - m_enabled: 1
     m_path: Assets/Scenes/Configuracion.unity
     m_guid: 03531e79701e25b4c8da17e65acb6896

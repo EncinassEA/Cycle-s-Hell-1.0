@@ -37,15 +37,14 @@ namespace CyclesHell.UI
 
         [TextArea(4, 10)]
         [SerializeField] private string synopsisText =
-            "NOV. 08. 2004 — Tus compañeros se adelantaron sin ti a investigar la cabaña. " +
-            "Sin señal ni rastros de vida, decides entrar a buscarlos...\n\n" +
-            "Bajo la casa descubres un laboratorio subterráneo de experimentos.";
+            "NOV. 08. 2004 — Caso sin resolver. Tus amigos vinieron a investigar reportes de una aparición en la cabaña y desaparecieron.\n\n" +
+            "Bajo el pasadizo secreto descubres un laboratorio subterráneo oculto.";
 
         [Header("HUD de Objetivos")]
         [SerializeField] private TMP_Text objectiveHudText;
         [SerializeField] private int requiredClues = 5;
-        [SerializeField] private string explorationObjectiveFormat = "Objetivo: Explora el laboratorio y encuentra pistas sobre tus compañeros ({0}/{1})";
-        [SerializeField] private string completedObjectiveText = "Objetivo: Has descubierto lo que les pasó. Escapa por la salida del laboratorio";
+        [SerializeField] private string explorationObjectiveFormat = "Objetivo: Investiga el laboratorio oculto y busca expedientes sobre tus amigos ({0}/{1})";
+        [SerializeField] private string completedObjectiveText = "Objetivo: Descubriste la verdad sobre la aparición. Escapa por la salida del laboratorio";
 
         [Header("Pantalla de Fin de Nivel (Victoria)")]
         [SerializeField] private GameObject victoryPanelRoot;
@@ -116,6 +115,7 @@ namespace CyclesHell.UI
 
         private void Start()
         {
+            Time.timeScale = 1f;
             if (victoryPanelRoot != null) victoryPanelRoot.SetActive(false);
             UpdateObjectiveHud();
 

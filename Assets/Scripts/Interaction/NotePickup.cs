@@ -13,14 +13,14 @@ namespace CyclesHell.Interaction
 
         [TextArea(8, 20)]
         [SerializeField] private string noteContent =
-            "REGISTRO INTERNO — ACCESO RESTRINGIDO\n\n" +
-            "Han pasado setenta y dos horas desde la última transmisión del Dr. Morales y la Dra. Reyes en la cabaña del sector norte. " +
-            "Las cintas MiniDV recuperadas del pasillo subterráneo muestran interferencias severas exactamente a las 23:14, " +
-            "seguidas de pasos que no corresponden a ningún miembro del equipo.\n\n" +
-            "Los sujetos de prueba de la Fase III reaccionan de forma violenta ante la luz directa, pero el espectro infrarrojo " +
-            "de las cámaras portátiles permite detectar su desplazamiento en la oscuridad.\n\n" +
-            "Sellamos el acceso al Sector B. La llave de respaldo del laboratorio quedó oculta junto a los casilleros del corredor central. " +
-            "Si alguien encuentra este informe: NO apague la cámara y revise su batería antes de cruzar la puerta.";
+            "EXPEDIENTE INTERNO — ACCESO RESTRINGIDO\n\n" +
+            "Han pasado setenta y dos horas desde los últimos avistamientos de la aparición en la cabaña superior. " +
+            "Las cintas MiniDV recuperadas muestran interferencias severas exactamente a las 23:14, " +
+            "seguidas de pasos que no corresponden a ningún civil.\n\n" +
+            "La entidad de la Fase III (Sujeto 04) reacciona violentamente ante la luz blanca directa, pero el espectro infrarrojo " +
+            "de las cámaras portátiles permite rastrear su movimiento en la oscuridad.\n\n" +
+            "Sellamos el acceso central al Sector B. La llave de respaldo quedó guardada en el Cuarto de Mantenimiento. " +
+            "Si un investigador encuentra este informe: NO apague su cámara y revise su batería antes de avanzar.";
 
         public string GetInteractionPrompt(PlayerInteraction interactor) => promptText;
 

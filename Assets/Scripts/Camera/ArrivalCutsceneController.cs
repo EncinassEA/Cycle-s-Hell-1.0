@@ -54,10 +54,10 @@ namespace CyclesHell.Camcorder
 
         [TextArea(3, 6)]
         [SerializeField] private string synopsisLine1 =
-            "NOV. 08. 2004 — 23:14  |  Sin señal de radio ni rastro de mis compañeros en la cabaña...";
+            "NOV. 08. 2004 — 23:14  |  El pasadizo secreto de la cabaña llevaba a un laboratorio oculto...";
         [TextArea(3, 6)]
         [SerializeField] private string synopsisLine2 =
-            "Bajo la trampilla del sótano descubrí este laboratorio subterráneo. Debo encontrar 5 expedientes y salir vivo.";
+            "La aparición que mis amigos vinieron a investigar salió de aquí abajo. Debo reunir 5 expedientes, hallar la verdad y salir vivo.";
 
         private InputAction skipCutsceneAction;
         private AudioSource cutsceneAudioSource;
@@ -150,6 +150,10 @@ namespace CyclesHell.Camcorder
 
         private void Start()
         {
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
             if (silhouetteTransform != null)
             {
                 silhouetteTransform.position = silhouetteStartPos;
@@ -529,7 +533,8 @@ namespace CyclesHell.Camcorder
                 }
             }
 
-            // Entregar control completo al jugador
+            // Entregar control completo al jugador con cursor bloqueado y timeScale activo
+            Time.timeScale = 1f;
             if (StoryObjectiveManager.Instance != null)
             {
                 StoryObjectiveManager.Instance.SetExternalIntroActive(false);
@@ -539,6 +544,8 @@ namespace CyclesHell.Camcorder
                 playerController.SetControlPaused(false, false, false);
                 playerController.SetCursorLocked(true);
             }
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
 
         private static AudioClip CreateTapePowerOnClip()

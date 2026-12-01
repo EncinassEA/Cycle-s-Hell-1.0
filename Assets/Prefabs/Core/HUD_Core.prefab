@@ -8473,9 +8473,11 @@ MonoBehaviour:
   introBodyText: {fileID: 7263220755410058576}
   charsPerSecond: 44
   autoCloseDelayAfterTyping: 4.5
-  synopsisText: "NOV. 08. 2004 \u2014 23:14\nTus compa\xF1eros se adelantaron a investigar la caba\xF1a. Sin se\xF1al ni rastros de ellos, bajaste por la trampilla del s\xF3tano...\n\nEncuentra los 5 expedientes ocultos en el laboratorio subterr\xE1neo y escapa con vida."
+  synopsisText: "NOV. 08. 2004 \u2014 Caso sin resolver. Tus amigos vinieron a investigar reportes de una aparici\xF3n en la caba\xF1a y desaparecieron.\n\nBajo el pasadizo secreto descubres un laboratorio oculto."
   objectiveHudText: {fileID: 3760338900027385816}
   requiredClues: 5
+  explorationObjectiveFormat: 'Objetivo: Investiga el laboratorio oculto y busca expedientes sobre tus amigos ({0}/{1})'
+  completedObjectiveText: "Objetivo: Descubriste la verdad sobre la aparici\xF3n. Escapa por la salida del laboratorio"
   victoryPanelRoot: {fileID: 7381037097762828277}
   victoryMainMenuButton: {fileID: 2955231140363702542}
   mainMenuSceneName: SampleScene

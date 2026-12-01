@@ -31,6 +31,7 @@ namespace CyclesHell.Audio
         [SerializeField] private float maxAmbientVolume = 0.55f;
         [SerializeField] private float maxSuspenseVolume = 0.48f;
         [SerializeField] private float maxChaseVolume = 0.62f;
+        [SerializeField] private bool useIndustrialTunnelAmbience = false;
 
         private AudioSource ambientSource;
         private AudioSource suspenseSource;
@@ -47,6 +48,11 @@ namespace CyclesHell.Audio
 
         private void Awake()
         {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
             Instance = this;
 
             if (enemyAI == null) enemyAI = FindAnyObjectByType<EnemyAI>();
@@ -60,7 +66,10 @@ namespace CyclesHell.Audio
                 playerHealth = playerTransform.GetComponent<PlayerHealth>();
             }
 
-            ambientSource = CreateLoopSource("Layer_Ambient", ambientClip ?? (genAmbient = CreateAmbientClip()), playOnAwake: true);
+            AudioClip resolvedAmbient = ambientClip != null
+                ? ambientClip
+                : (genAmbient = useIndustrialTunnelAmbience ? CreateIndustrialTunnelAmbientClip() : CreateAmbientClip());
+            ambientSource = CreateLoopSource("Layer_Ambient", resolvedAmbient, playOnAwake: true);
             suspenseSource = CreateLoopSource("Layer_Suspense", suspenseClip ?? (genSuspense = CreateSuspenseClip()), playOnAwake: false);
             chaseSource = CreateLoopSource("Layer_Chase", chaseClip ?? (genChase = CreateChaseClip()), playOnAwake: false);
 
@@ -225,6 +234,51 @@ namespace CyclesHell.Audio
             }
 
             AudioClip c = AudioClip.Create("Procedural_DarkNightAmbient_12s", n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip CreateIndustrialTunnelAmbientClip()
+        {
+            // Loop seamless de 12 segundos: zumbido industrial grave + ductos metálicos + presión subterránea claustrofóbica
+            const int sr = 22050;
+            const float dur = 12f;
+            int n = Mathf.RoundToInt(sr * dur);
+            float[] data = new float[n];
+            uint rng = 55443322u;
+            float lp1 = 0f;
+            float lp2 = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                float slowPulse = 0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * (2f / 12f) * t);
+                float pipeRes = 0.50f + 0.50f * Mathf.Sin(2f * Mathf.PI * (3f / 12f) * t + 0.8f);
+
+                // Zumbido de transformador/generador profundo (36 Hz, 55 Hz, 60 Hz, 110 Hz armónicos exactos)
+                float hum = Mathf.Sin(2f * Mathf.PI * 36f * t) * 0.34f +
+                            Mathf.Sin(2f * Mathf.PI * 55f * t) * 0.20f * slowPulse +
+                            Mathf.Sin(2f * Mathf.PI * 60f * t) * 0.14f +
+                            Mathf.Sin(2f * Mathf.PI * 120f * t) * 0.06f * pipeRes +
+                            Mathf.Sin(2f * Mathf.PI * 165f * t) * 0.03f * pipeRes;
+
+                rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                float w = ((rng & 0xFFFF) / 32768f) - 1f;
+                lp1 = lp1 * 0.945f + w * 0.055f;
+                lp2 = lp2 * 0.900f + lp1 * 0.100f;
+                float rumble = lp2 * 2.1f * (0.45f + 0.55f * slowPulse);
+
+                data[i] = Mathf.Clamp(hum + rumble, -0.90f, 0.90f);
+            }
+
+            int fadeSamples = Mathf.RoundToInt(sr * 0.15f);
+            for (int i = 0; i < fadeSamples; i++)
+            {
+                float k = i / (float)fadeSamples;
+                int tailIdx = n - fadeSamples + i;
+                data[tailIdx] = Mathf.Lerp(data[tailIdx], data[i], k);
+            }
+
+            AudioClip c = AudioClip.Create("Procedural_IndustrialTunnelAmbient_12s", n, 1, sr, false);
             c.SetData(data, 0);
             return c;
         }

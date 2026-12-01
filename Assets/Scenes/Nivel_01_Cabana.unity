@@ -5233,10 +5233,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CyclesHell.Interaction.BasementTransitionTrigger
   targetSceneName: Nivel_PruebaCamara
-  promptText: '[E] Descender al Subsuelo (Nivel -1)'
-  transitionTitle: ACCEDIENDO AL SUBSUELO... NIVEL -1
-  transitionSubtitle: "CINTA #01 \u2014 GRABACI\xD3N CONTINUA  |  NOV. 08. 2004"
-  transitionDuration: 2.3
+  promptText: '[E] Descender al Laboratorio Oculto'
+  transitionTitle: DESCENDIENDO AL SUBSUELO... LABORATORIO OCULTO
+  transitionSubtitle: "CASO #04 \u2014 GRABACI\xD3N DEL DETECTIVE  |  NOV. 08. 2004"
+  transitionDuration: 2.4
   triggerOnEnter: 1
 --- !u!65 &313801681
 BoxCollider:
@@ -12587,7 +12587,7 @@ MonoBehaviour:
   inspectedPromptText: '[E] Releer Pista'
   clueTitle: "PISTA 2/3 \u2014 GRABACI\xD3N Y DIARIO DEL PISO SUPERIOR"
   clueDate: "05 DE NOVIEMBRE DE 2004 \u2014 CUARTO SECUNDARIO"
-  clueBody: "Cuaderno manchado de humedad encontrado en el cuarto oscuro de arriba:\n\n\"Otra noche sin dormir. Los rasgu\xF1os no vienen del bosque... vienen DEBAJO de la caba\xF1a. En el Estudio de planta baja el librero del fondo suena completamente hueco.\n\nEl due\xF1o anterior instal\xF3 una palanca escondida en la pared de la REC\xC1MARA PRINCIPAL para moverlo. Sea lo que sea que encerraron ah\xED abajo, ya sabe que estamos aqu\xED.\""
+  clueBody: "Cuaderno manchado de humedad encontrado en el cuarto oscuro de arriba:\n\n\"Otra noche sin dormir. La entidad que los vecinos reportaron rondando la caba\xF1a no viene del bosque... sale DEBAJO de la casa. En el Estudio de planta baja el librero del fondo suena completamente hueco.\n\nEl due\xF1o anterior instal\xF3 una palanca escondida en la pared de la REC\xC1MARA PRINCIPAL para abrir el paso. Sea lo que sea que ocultaron ah\xED abajo, ya nos escuch\xF3.\""
   linkedJumpscare: {fileID: 0}
   highlightMarkerRenderer: {fileID: 2066967042}
 --- !u!65 &827458051
@@ -13802,6 +13802,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 458056715310195847, guid: 38c086bb8573fad42a44965ccd912e71, type: 3}
+      propertyPath: synopsisText
+      value: "NOV. 08. 2004 \u2014 23:05\nCaso sin resolver. Tus amigos vinieron a investigar reportes de una aparici\xF3n en esta caba\xF1a y desaparecieron.\n\nRevisa la caba\xF1a en busca de pistas."
+      objectReference: {fileID: 0}
+    - target: {fileID: 458056715310195847, guid: 38c086bb8573fad42a44965ccd912e71, type: 3}
       propertyPath: requiredClues
       value: 3
       objectReference: {fileID: 0}
@@ -13811,7 +13815,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 458056715310195847, guid: 38c086bb8573fad42a44965ccd912e71, type: 3}
       propertyPath: explorationObjectiveFormat
-      value: "Objetivo: Investiga la caba\xF1a y busca rastros de tus compa\xF1eros ({0}/{1})"
+      value: "Objetivo: Investiga la caba\xF1a y busca rastros de tus amigos ({0}/{1})"
       objectReference: {fileID: 0}
     - target: {fileID: 6938217813366698606, guid: 38c086bb8573fad42a44965ccd912e71, type: 3}
       propertyPath: m_Pivot.x
@@ -29660,7 +29664,7 @@ MonoBehaviour:
   statusTagText: {fileID: 0}
   synopsisSubtitleText: {fileID: 0}
   skipHintText: {fileID: 0}
-  arrivalSubtitle: "NOV. 08. 2004 \u2014 23:05. Llegu\xE9 a la caba\xF1a. Sus autos siguen aqu\xED... pero nadie responde."
+  arrivalSubtitle: "NOV. 08. 2004 \u2014 23:05. Caso sin resolver. Mis amigos vinieron a investigar reportes de una aparici\xF3n en esta caba\xF1a y desaparecieron. Voy a entrar a buscarlos."
 --- !u!4 &1851325330
 Transform:
   m_ObjectHideFlags: 0
@@ -32019,7 +32023,7 @@ MonoBehaviour:
   inspectedPromptText: '[E] Releer Pista'
   clueTitle: "PISTA 1/3 \u2014 NOTA APRESURADA DE RA\xDAL"
   clueDate: "08 DE NOVIEMBRE DE 2004 \u2014 SALA PRINCIPAL"
-  clueBody: "Papel arrugado junto a la linterna tirada en el suelo:\n\n\"Doctor, si llegas despu\xE9s que nosotros, algo anda MUY mal en esta caba\xF1a. Escuchamos llantos y golpes viniendo del segundo piso y debajo de las tablas.\n\nElena escondi\xF3 la LLAVE DE LA REC\xC1MARA PRINCIPAL en la COCINA detr\xE1s de los barriles antes de que revis\xE1ramos arriba. No apagues tu c\xE1mara.\" "
+  clueBody: "Papel arrugado junto a la linterna tirada en el suelo:\n\n\"Detective, si llegaste despu\xE9s que nosotros, los reportes sobre la aparici\xF3n eran reales. Vimos una sombra enorme cruzar el pasillo superior y escuchamos llantos y golpes viniendo debajo de las tablas.\n\nElena escondi\xF3 la LLAVE DE LA REC\xC1MARA PRINCIPAL en la COCINA detr\xE1s de los barriles antes de que subi\xE9ramos a revisar. No apagues tu c\xE1mara.\""
   linkedJumpscare: {fileID: 0}
   highlightMarkerRenderer: {fileID: 1912083035}
 --- !u!65 &1962682571
@@ -34851,9 +34855,9 @@ MonoBehaviour:
   clueId: Cabana_Clue_3
   promptText: '[E] Examinar Pista'
   inspectedPromptText: '[E] Releer Pista'
-  clueTitle: "PISTA 3/3 \u2014 PLANO DEL S\xD3TANO SUBTERR\xC1NEO"
+  clueTitle: "PISTA 3/3 \u2014 PLANO DEL LABORATORIO OCULTO"
   clueDate: "08 DE NOVIEMBRE DE 2004 \u2014 REC\xC1MARA PRINCIPAL"
-  clueBody: "Plano arquitect\xF3nico clandestino marcado con tinta roja:\n\n\"ANEXO SUBTERR\xC1NEO NIVEL -1 \u2014 ACCESO OCULTO DETR\xC1S DEL LIBRERO DEL ESTUDIO (PLANTA BAJA).\n\nNOTA DE MARCOS AL MARGEN: Encontramos la palanca justo aqu\xED en la pared junto al escritorio. Bajamos a buscar el origen de la se\xF1al de radio. Si est\xE1s leyendo esto, acciona la PALANCA OCULTA y baja por el Estudio.\""
+  clueBody: "Plano arquitect\xF3nico clandestino marcado con tinta roja:\n\n\"ANEXO SUBTERR\xC1NEO NIVEL -1 \u2014 ACCESO OCULTO DETR\xC1S DEL LIBRERO DEL ESTUDIO (PLANTA BAJA).\n\nNOTA DE MARCOS AL MARGEN: Detective, esto no es solo una aparici\xF3n... hay un laboratorio secreto bajo la caba\xF1a. Encontramos la palanca justo aqu\xED en la pared junto al escritorio y bajamos a investigar. Acciona la PALANCA OCULTA y baja por el Estudio.\""
   linkedJumpscare: {fileID: 0}
   highlightMarkerRenderer: {fileID: 1057353148}
 --- !u!65 &2092131962
