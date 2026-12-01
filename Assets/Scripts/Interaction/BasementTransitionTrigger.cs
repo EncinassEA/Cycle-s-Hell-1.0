@@ -20,7 +20,7 @@ namespace CyclesHell.Interaction
     {
         [Header("Destino")]
         [SerializeField] private string targetSceneName = "Nivel_PruebaCamara";
-        [SerializeField] private string promptText = "[E] Descender al Laboratorio Oculto";
+        [SerializeField] private string promptText = "[E] Bajar al Laboratorio Subterráneo";
         [SerializeField] private string transitionTitle = "DESCENDIENDO AL SUBSUELO... LABORATORIO OCULTO";
         [SerializeField] private string transitionSubtitle = "CASO #04 — GRABACIÓN DEL DETECTIVE  |  NOV. 08. 2004";
         [SerializeField] private float transitionDuration = 2.4f;
@@ -56,8 +56,22 @@ namespace CyclesHell.Interaction
 
         private void OnTriggerEnter(Collider other)
         {
-            if (!triggerOnEnter || isTransitioning) return;
-            if (other.CompareTag("Player"))
+            TryTriggerForCollider(other);
+        }
+
+        private void OnTriggerStay(Collider other)
+        {
+            TryTriggerForCollider(other);
+        }
+
+        private void TryTriggerForCollider(Collider other)
+        {
+            if (!triggerOnEnter || isTransitioning || other == null) return;
+            bool isPlayer = other.GetComponent<CharacterController>() != null ||
+                            other.GetComponentInParent<CharacterController>() != null ||
+                            other.CompareTag("Player") ||
+                            (other.transform.root != null && other.transform.root.CompareTag("Player"));
+            if (isPlayer)
             {
                 StartTransition();
             }

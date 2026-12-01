@@ -77,6 +77,12 @@ namespace CyclesHell.Interaction
             isOpen = true;
             targetLocalPos = closedLocalPos + openLocalOffset;
 
+            // Desactivar colliders del librero para garantizar paso 100% libre al instante
+            foreach (Collider col in GetComponentsInChildren<Collider>(true))
+            {
+                if (col != null) col.enabled = false;
+            }
+
             if (mechanismAudio != null && rumbleClip != null)
             {
                 mechanismAudio.PlayOneShot(rumbleClip, 0.85f);
