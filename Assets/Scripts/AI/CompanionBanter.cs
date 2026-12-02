@@ -227,6 +227,12 @@ namespace CyclesHell.AI
             }
         }
 
+        public void SuppressIntroLine()
+        {
+            introSpoken = true;
+            ScheduleNextExplorationBanter();
+        }
+
         public bool TrySpeak(string message, float duration = 4.4f, bool allowOverride = false)
         {
             if (string.IsNullOrWhiteSpace(message)) return false;

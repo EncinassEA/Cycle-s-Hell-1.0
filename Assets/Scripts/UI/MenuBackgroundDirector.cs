@@ -7,11 +7,13 @@ using UnityEngine.Video;
 namespace CyclesHell.UI
 {
     /// <summary>
-    /// Director del fondo 3D vivo del Menú Principal:
-    /// - Gestiona el evento sutil de silueta en la ventana del segundo piso cada 14-22s (~1.5s de aparición)
-    ///   sincronizado con un parpadeo del foco del porche y micro-glitch VHS (tensión psicológica, sin screamer).
-    /// - Soporta video de fondo opcional (arrastrar .mp4 en optionalBackgroundVideo) detrás del filtro VHS y botones.
-    /// - Actualiza el reloj VHS en vivo ("NOV. 08. 2004  23:05:XX") y el punto rojo REC parpadeante.
+    /// Director del fondo 3D vivo del Menú Principal ("SampleScene.unity"):
+    /// - Evento principal del PAYASO CON MOTOSIERRA cada 12-18s:
+    ///   1) Aparece inmóvil bajo la luz del porche mirando directo a la cámara (~2.2s).
+    ///   2) La luz del porche/escena parpadea rápido y sufre un APAGÓN TOTAL (~0.75-1.05s) con golpe grave + chasquido eléctrico/estática VHS.
+    ///   3) La luz vuelve de golpe y el Payaso desapareció sin dejar rastro.
+    /// - Mantiene el evento sutil de silueta en la ventana del segundo piso sin solaparse con el Payaso.
+    /// - Soporta video de fondo opcional y actualiza el reloj VHS + punto rojo REC.
     /// </summary>
     public class MenuBackgroundDirector : MonoBehaviour
     {
@@ -26,9 +28,18 @@ namespace CyclesHell.UI
         [SerializeField] private Vector3 silhouetteStartLocalPos = new Vector3(-0.65f, 0f, 0f);
         [SerializeField] private Vector3 silhouetteEndLocalPos = new Vector3(0.65f, 0f, 0f);
 
-        [Header("Temporización de Silueta Sutil")]
-        [SerializeField] private float minSilhouetteInterval = 14f;
-        [SerializeField] private float maxSilhouetteInterval = 22f;
+        [Header("Evento Principal — Payaso con Apagón de Luz")]
+        [SerializeField] private Transform clownScareTransform;
+        [SerializeField] private Light[] blackoutLights;
+        [SerializeField] private float minClownInterval = 12f;
+        [SerializeField] private float maxClownInterval = 18f;
+        [SerializeField] private float clownVisibleDuration = 2.2f;
+        [SerializeField] private float blackoutMinDuration = 0.72f;
+        [SerializeField] private float blackoutMaxDuration = 1.08f;
+
+        [Header("Temporización de Silueta Sutil en Ventana")]
+        [SerializeField] private float minSilhouetteInterval = 18f;
+        [SerializeField] private float maxSilhouetteInterval = 28f;
         [SerializeField] private float silhouetteVisibleDuration = 1.55f;
 
         [Header("Overlay VHS")]
@@ -39,31 +50,67 @@ namespace CyclesHell.UI
 
         private float basePorchIntensity = 9.0f;
         private float baseWindowIntensity = 1.65f;
+        private float[] baseBlackoutIntensities;
+
         private float nextSilhouetteTime;
+        private float nextClownTime;
         private bool silhouetteActive;
+        private bool clownEventActive;
         private float glitchBurstTimer;
         private float elapsedClockSeconds;
 
+        private AudioSource scareAudioSource;
+        private AudioClip sfxBlackoutThud;
+        private AudioClip sfxPowerRestore;
+
         private VideoPlayer videoPlayer;
         private RenderTexture videoRT;
+
+        private void Awake()
+        {
+            scareAudioSource = gameObject.AddComponent<AudioSource>();
+            scareAudioSource.playOnAwake = false;
+            scareAudioSource.loop = false;
+            scareAudioSource.spatialBlend = 0f;
+
+            sfxBlackoutThud = CreateBlackoutThudAndSnapClip();
+            sfxPowerRestore = CreatePowerRestoreClickClip();
+        }
 
         private void Start()
         {
             if (porchLight != null) basePorchIntensity = porchLight.intensity;
             if (silhouetteTransform != null) silhouetteTransform.gameObject.SetActive(false);
+            if (clownScareTransform != null) clownScareTransform.gameObject.SetActive(false);
+
             if (windowBacklight != null)
             {
                 baseWindowIntensity = Mathf.Max(1.2f, windowBacklight.intensity);
                 windowBacklight.intensity = baseWindowIntensity;
             }
+
+            if (blackoutLights != null && blackoutLights.Length > 0)
+            {
+                baseBlackoutIntensities = new float[blackoutLights.Length];
+                for (int i = 0; i < blackoutLights.Length; i++)
+                {
+                    baseBlackoutIntensities[i] = blackoutLights[i] != null ? blackoutLights[i].intensity : 0f;
+                }
+            }
+
             if (vhsGlitchBar != null) vhsGlitchBar.enabled = false;
 
             SetupOptionalBackgroundVideo();
+
+            // Primera aparición del Payaso ~9-12s tras abrir el menú, luego cada 12-18s
+            nextClownTime = Time.unscaledTime + UnityEngine.Random.Range(9.0f, 12.0f);
             nextSilhouetteTime = Time.unscaledTime + UnityEngine.Random.Range(minSilhouetteInterval, maxSilhouetteInterval);
         }
 
         private void OnDestroy()
         {
+            if (sfxBlackoutThud != null) Destroy(sfxBlackoutThud);
+            if (sfxPowerRestore != null) Destroy(sfxPowerRestore);
             if (videoPlayer != null) videoPlayer.Stop();
             if (videoRT != null)
             {
@@ -100,31 +147,131 @@ namespace CyclesHell.UI
         {
             float t = Time.unscaledTime;
 
-            // 1. Parpadeo irregular natural del foco del porche
-            if (porchLight != null && !silhouetteActive)
+            // 1. Parpadeo irregular natural del foco del porche cuando no hay evento activo
+            if (porchLight != null && !silhouetteActive && !clownEventActive)
             {
                 float n = Mathf.PerlinNoise(t * 9.5f, 0.7f);
-                float sputter = n < 0.22f ? 0.32f : Mathf.Lerp(0.82f, 1.08f, n);
+                float sputter = n < 0.22f ? 0.35f : Mathf.Lerp(0.84f, 1.06f, n);
                 porchLight.intensity = basePorchIntensity * sputter;
             }
 
-            // 2. Disparar aparición sutil de la silueta en ventana cada 14-22s
-            if (!silhouetteActive && silhouetteTransform != null && t >= nextSilhouetteTime)
+            // 2. Evento principal: Payaso mirando a cámara -> apagón total -> desaparece
+            if (!clownEventActive && !silhouetteActive && clownScareTransform != null && t >= nextClownTime)
+            {
+                StartCoroutine(ClownBlackoutScareRoutine());
+            }
+
+            // 3. Evento secundario: silueta sutil en ventana superior
+            if (!silhouetteActive && !clownEventActive && silhouetteTransform != null && t >= nextSilhouetteTime)
             {
                 StartCoroutine(SilhouettePeekRoutine());
             }
 
-            // 3. Micro-glitch VHS en pantalla
+            // 4. Micro-glitch VHS en pantalla
             UpdateGlitchBar(t);
 
-            // 4. Reloj VHS vivo (NOV. 08. 2004  23:05:XX) + parpadeo punto REC
+            // 5. Reloj VHS vivo (NOV. 08. 2004  23:05:XX) + parpadeo punto REC
             UpdateVhsClockAndRec(t);
+        }
+
+        private IEnumerator ClownBlackoutScareRoutine()
+        {
+            clownEventActive = true;
+            glitchBurstTimer = 0.28f;
+
+            // FASE A (~2.2s): Payaso aparece inmóvil bajo la luz del porche mirando fijo a la cámara
+            if (clownScareTransform != null)
+            {
+                clownScareTransform.gameObject.SetActive(true);
+                if (Camera.main != null)
+                {
+                    Vector3 toCam = Camera.main.transform.position - clownScareTransform.position;
+                    toCam.y = 0f;
+                    if (toCam.sqrMagnitude > 0.05f)
+                    {
+                        clownScareTransform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up);
+                    }
+                }
+            }
+
+            float elapsed = 0f;
+            float visibleDur = Mathf.Max(1.2f, clownVisibleDuration);
+            while (elapsed < visibleDur)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                if (porchLight != null)
+                {
+                    // Iluminación firme pero ligeramente tensa para que el Payaso se vea clarísimo
+                    float tense = Mathf.Lerp(0.95f, 1.15f, Mathf.PerlinNoise(Time.unscaledTime * 16f, 0.4f));
+                    porchLight.intensity = basePorchIntensity * tense;
+                }
+                yield return null;
+            }
+
+            // FASE B (~0.28s): Parpadeo eléctrico rápido antes del apagón
+            float flickerDur = 0.28f;
+            elapsed = 0f;
+            glitchBurstTimer = 0.45f;
+            while (elapsed < flickerDur)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float mult = Mathf.Sin(elapsed * 95f) > 0f ? 1.1f : 0.08f;
+                SetAllBlackoutLights(mult);
+                yield return null;
+            }
+
+            // FASE C (~0.75-1.05s): APAGÓN TOTAL + golpe grave seco + chasquido eléctrico/estática VHS
+            SetAllBlackoutLights(0f);
+            if (scareAudioSource != null && sfxBlackoutThud != null)
+            {
+                scareAudioSource.PlayOneShot(sfxBlackoutThud, 0.88f);
+            }
+            glitchBurstTimer = 0.65f;
+
+            // Durante la oscuridad total, el Payaso desaparece sin dejar rastro
+            float blackoutDur = UnityEngine.Random.Range(blackoutMinDuration, blackoutMaxDuration);
+            yield return new WaitForSecondsRealtime(blackoutDur * 0.45f);
+            if (clownScareTransform != null)
+            {
+                clownScareTransform.gameObject.SetActive(false);
+            }
+            yield return new WaitForSecondsRealtime(blackoutDur * 0.55f);
+
+            // FASE D: La luz vuelve de golpe y el porche está completamente vacío
+            SetAllBlackoutLights(1f);
+            if (scareAudioSource != null && sfxPowerRestore != null)
+            {
+                scareAudioSource.PlayOneShot(sfxPowerRestore, 0.65f);
+            }
+            glitchBurstTimer = 0.22f;
+
+            clownEventActive = false;
+            nextClownTime = Time.unscaledTime + UnityEngine.Random.Range(minClownInterval, maxClownInterval);
+            // Evitar que la silueta salga pegada al susto del Payaso
+            nextSilhouetteTime = Mathf.Max(nextSilhouetteTime, Time.unscaledTime + 6.5f);
+        }
+
+        private void SetAllBlackoutLights(float mult)
+        {
+            if (porchLight != null) porchLight.intensity = basePorchIntensity * mult;
+            if (windowBacklight != null) windowBacklight.intensity = baseWindowIntensity * mult;
+
+            if (blackoutLights != null && baseBlackoutIntensities != null)
+            {
+                for (int i = 0; i < blackoutLights.Length; i++)
+                {
+                    if (blackoutLights[i] != null && blackoutLights[i] != porchLight && blackoutLights[i] != windowBacklight)
+                    {
+                        blackoutLights[i].intensity = baseBlackoutIntensities[i] * mult;
+                    }
+                }
+            }
         }
 
         private IEnumerator SilhouettePeekRoutine()
         {
             silhouetteActive = true;
-            glitchBurstTimer = 0.45f;
+            glitchBurstTimer = 0.40f;
 
             if (silhouetteTransform != null)
             {
@@ -144,15 +291,14 @@ namespace CyclesHell.UI
                     silhouetteTransform.localPosition = Vector3.Lerp(silhouetteStartLocalPos, silhouetteEndLocalPos, smoothU);
                 }
 
-                // Ventana se ilumina tenuemente detrás para recortar la silueta mientras el porche baja/parpadea
                 if (windowBacklight != null)
                 {
                     float wEnv = Mathf.Sin(u * Mathf.PI);
-                    windowBacklight.intensity = Mathf.Lerp(baseWindowIntensity, baseWindowIntensity * 2.2f, wEnv);
+                    windowBacklight.intensity = Mathf.Lerp(baseWindowIntensity, baseWindowIntensity * 2.1f, wEnv);
                 }
                 if (porchLight != null)
                 {
-                    float dip = Mathf.PerlinNoise(Time.unscaledTime * 32f, 2.1f) > 0.55f ? 0.28f : 0.76f;
+                    float dip = Mathf.PerlinNoise(Time.unscaledTime * 32f, 2.1f) > 0.55f ? 0.30f : 0.78f;
                     porchLight.intensity = basePorchIntensity * dip;
                 }
 
@@ -161,7 +307,7 @@ namespace CyclesHell.UI
 
             if (silhouetteTransform != null) silhouetteTransform.gameObject.SetActive(false);
             if (windowBacklight != null) windowBacklight.intensity = baseWindowIntensity;
-            glitchBurstTimer = 0.25f;
+            glitchBurstTimer = 0.22f;
 
             silhouetteActive = false;
             nextSilhouetteTime = Time.unscaledTime + UnityEngine.Random.Range(minSilhouetteInterval, maxSilhouetteInterval);
@@ -176,7 +322,7 @@ namespace CyclesHell.UI
                 glitchBurstTimer -= Time.unscaledDeltaTime;
             }
 
-            bool randomMicro = Mathf.PerlinNoise(t * 7.5f, 3.8f) > 0.87f;
+            bool randomMicro = Mathf.PerlinNoise(t * 7.5f, 3.8f) > 0.88f;
             bool show = glitchBurstTimer > 0f || randomMicro;
             if (vhsGlitchBar.enabled != show) vhsGlitchBar.enabled = show;
 
@@ -186,9 +332,9 @@ namespace CyclesHell.UI
                 float y = Mathf.PerlinNoise(t * 14f, 1.1f);
                 rt.anchorMin = new Vector2(0f, y);
                 rt.anchorMax = new Vector2(1f, y);
-                rt.sizeDelta = new Vector2(0f, glitchBurstTimer > 0f ? 14f : 5f);
+                rt.sizeDelta = new Vector2(0f, glitchBurstTimer > 0f ? 18f : 5f);
                 Color c = vhsGlitchBar.color;
-                c.a = glitchBurstTimer > 0f ? 0.16f : 0.07f;
+                c.a = glitchBurstTimer > 0f ? 0.20f : 0.07f;
                 vhsGlitchBar.color = c;
             }
         }
@@ -212,6 +358,53 @@ namespace CyclesHell.UI
                 int ss = totalSec % 60;
                 vhsClockText.text = $"NOV. 08. 2004   {hh:D2}:{mm:D2}:{ss:D2}";
             }
+        }
+
+        private static AudioClip CreateBlackoutThudAndSnapClip()
+        {
+            const int sr = 22050;
+            const float dur = 0.85f;
+            int n = Mathf.RoundToInt(sr * dur);
+            float[] data = new float[n];
+            uint rng = 661024u;
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                float w = ((rng & 0xFFFF) / 32768f) - 1f;
+                lp = lp * 0.72f + w * 0.28f;
+
+                // Chasquido seco de disyuntor eléctrico + golpe sub-grave + ráfaga corta de estática VHS
+                float snap = t < 0.045f ? Mathf.Exp(-t * 90f) * (w * 0.85f + Mathf.Sin(2f * Mathf.PI * 1680f * t) * 0.45f) : 0f;
+                float thud = Mathf.Exp(-t * 4.8f) * Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(62f, 26f, Mathf.Min(1f, t * 2.5f)) * t) * 0.90f;
+                float vhsStatic = (t > 0.03f && t < 0.48f) ? Mathf.Exp(-(t - 0.03f) * 5.5f) * (w * 0.25f + lp * 0.35f) : 0f;
+                data[i] = Mathf.Clamp(snap + thud + vhsStatic, -0.96f, 0.96f);
+            }
+            AudioClip c = AudioClip.Create("SFX_MenuBlackoutThudSnap", n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip CreatePowerRestoreClickClip()
+        {
+            const int sr = 22050;
+            const float dur = 0.28f;
+            int n = Mathf.RoundToInt(sr * dur);
+            float[] data = new float[n];
+            uint rng = 33991u;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                float w = ((rng & 0xFFFF) / 32768f) - 1f;
+                float click = Mathf.Exp(-t * 68f) * (w * 0.58f + Mathf.Sin(2f * Mathf.PI * 1120f * t) * 0.42f);
+                float buzz = Mathf.Exp(-t * 10f) * Mathf.Sin(2f * Mathf.PI * 120f * t) * 0.24f;
+                data[i] = Mathf.Clamp(click + buzz, -0.92f, 0.92f);
+            }
+            AudioClip c = AudioClip.Create("SFX_MenuPowerRestore", n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
         }
     }
 }

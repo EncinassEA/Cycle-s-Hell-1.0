@@ -1,0 +1,5 @@
+Arrastra aquí cualquier archivo de audio real (.mp3, .wav o .ogg) de una transmisión/locución de radio hablada
+y asígnalo en el campo público "Car Radio Voice Clip" (carRadioVoiceClip) del componente CarArrivalCutscene
+en el GameObject "CarArrivalCutsceneManager" dentro de "Assets/Scenes/Nivel_01_Cabana.unity".
+
+Mientras el campo esté vacío, Cycle's Hell genera automáticamente un audio procedural de radio AM/FM hablada con estática.

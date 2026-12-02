@@ -76,6 +76,7 @@ namespace CyclesHell.Camcorder
         public bool IsNightVisionOn { get; private set; }
         public bool IsLampOn { get; private set; }
         public bool InputEnabled { get; set; } = true;
+        public bool ExternalCutsceneControlled { get; set; } = false;
         public float CurrentBattery => currentBattery;
         public float MaxBattery => maxBattery;
         public float BatteryNormalized => maxBattery > 0f ? Mathf.Clamp01(currentBattery / maxBattery) : 0f;
@@ -164,9 +165,43 @@ namespace CyclesHell.Camcorder
 
         private void Start()
         {
+            if (ExternalCutsceneControlled)
+            {
+                ApplyImmediateVisualState();
+                return;
+            }
+
             SetNightVisionActive(false, notify: true);
             SetCamcorderActive(startWithCamcorderOn, notify: true);
+            if (!startWithLampOn && IsLampOn)
+            {
+                SetLampActive(false, notify: true);
+            }
             ApplyImmediateVisualState();
+        }
+
+        /// <summary>
+        /// Fuerza explícitamente el estado completo de videocámara, lámpara, visión nocturna y control
+        /// (sin race conditions con Start ni interpolaciones residuales en el Global Volume).
+        /// </summary>
+        public void ForceState(bool camcorderOn, bool lampOn, bool nightVisionOn, bool inputEnabled, bool notify = true)
+        {
+            InputEnabled = inputEnabled;
+            hasInitializedLampOnce = true;
+
+            IsCamcorderOn = camcorderOn;
+            IsNightVisionOn = camcorderOn && nightVisionOn && currentBattery > 0.01f;
+            IsLampOn = camcorderOn && lampOn && !IsNightVisionOn && currentBattery > 0.01f;
+            uvFlashActiveTimer = 0f;
+
+            ApplyImmediateVisualState();
+
+            if (notify)
+            {
+                OnCamcorderStateChanged?.Invoke(IsCamcorderOn);
+                OnNightVisionStateChanged?.Invoke(IsNightVisionOn);
+                OnLampStateChanged?.Invoke(IsLampOn);
+            }
         }
 
         private void Update()
@@ -208,10 +243,17 @@ namespace CyclesHell.Camcorder
 
             if (toggleLampAction.WasPressedThisFrame())
             {
-                if (IsCamcorderOn && !IsNightVisionOn)
+                if (IsCamcorderOn)
                 {
-                    if (IsLampOn) SetLampActive(false, notify: true);
-                    else if (currentBattery > 0.01f) SetLampActive(true, notify: true);
+                    if (IsLampOn)
+                    {
+                        SetLampActive(false, notify: true);
+                    }
+                    else if (currentBattery > 0.01f)
+                    {
+                        if (IsNightVisionOn) SetNightVisionActive(false, notify: true);
+                        SetLampActive(true, notify: true);
+                    }
                 }
             }
 
