@@ -288,7 +288,7 @@ namespace CyclesHell.Player
 
             if (characterController.isGrounded && verticalVelocity < 0f)
             {
-                verticalVelocity = -2f;
+                verticalVelocity = -4.5f;
             }
             else
             {

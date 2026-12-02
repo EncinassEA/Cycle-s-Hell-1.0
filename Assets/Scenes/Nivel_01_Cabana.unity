@@ -4608,7 +4608,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CyclesHell.Interaction.SecretBookshelfDoor
   slidingRoot: {fileID: 269294791}
-  openLocalOffset: {x: -2.25, y: 0, z: 0}
+  openLocalOffset: {x: -2.05, y: 0, z: 0}
   slideSpeed: 1.6
   lockedPrompt: '[E] Examinar Librero Antiguo'
   lockedHintMessage: "Parece hueco detr\xE1s... debe haber un mecanismo o palanca cerca."
@@ -5418,6 +5418,7 @@ GameObject:
   - component: {fileID: 313801679}
   - component: {fileID: 313801681}
   - component: {fileID: 313801680}
+  - component: {fileID: 313801682}
   m_Layer: 0
   m_Name: CompuertaSubsuelo_AlLaboratorio
   m_TagString: Untagged
@@ -5460,7 +5461,7 @@ MonoBehaviour:
   promptText: "[E] Bajar al Laboratorio Subterr\xE1neo"
   transitionTitle: DESCENDIENDO AL SUBSUELO... LABORATORIO OCULTO
   transitionSubtitle: "CASO #04 \u2014 GRABACI\xD3N DEL DETECTIVE  |  NOV. 08. 2004"
-  transitionDuration: 2.4
+  transitionDuration: 2
   triggerOnEnter: 1
 --- !u!65 &313801681
 BoxCollider:
@@ -5481,8 +5482,35 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.15, y: 2.55, z: 2.55}
-  m_Center: {x: 0, y: 1.35, z: -1.05}
+  m_Size: {x: 2.15, y: 2.9, z: 2.55}
+  m_Center: {x: 0, y: 1.35, z: -1}
+--- !u!54 &313801682
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 313801678}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 3
 --- !u!1 &323848953
 GameObject:
   m_ObjectHideFlags: 0
@@ -7075,7 +7103,6 @@ GameObject:
   m_Component:
   - component: {fileID: 419402280}
   - component: {fileID: 419402283}
-  - component: {fileID: 419402282}
   - component: {fileID: 419402281}
   m_Layer: 0
   m_Name: Rail_Left
@@ -7148,27 +7175,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &419402282
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 419402279}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!33 &419402283
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -9822,6 +9828,7 @@ GameObject:
   m_Component:
   - component: {fileID: 628556055}
   - component: {fileID: 628556056}
+  - component: {fileID: 628556057}
   m_Layer: 0
   m_Name: Light_SecretStairs_Top
   m_TagString: Untagged
@@ -9838,7 +9845,7 @@ Transform:
   m_GameObject: {fileID: 628556054}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.2, y: 1.45, z: 9.45}
+  m_LocalPosition: {x: 5.2, y: 1.35, z: 9.45}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9854,9 +9861,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.95, g: 0.42, b: 0.18, a: 1}
-  m_Intensity: 1.55
-  m_Range: 6.5
+  m_Color: {r: 0.95, g: 0.58, b: 0.22, a: 1}
+  m_Intensity: 1.35
+  m_Range: 6.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -9909,6 +9916,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &628556057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 628556054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &629089687
 GameObject:
   m_ObjectHideFlags: 0
@@ -15026,7 +15062,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 7630258545996082046, guid: 22ff43bb1f7c97f40a646ef9c1cb0cc0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 3.15
+      value: 2.52
       objectReference: {fileID: 0}
     - target: {fileID: 7630258545996082046, guid: 22ff43bb1f7c97f40a646ef9c1cb0cc0, type: 3}
       propertyPath: m_LocalPosition.y
@@ -15034,11 +15070,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7630258545996082046, guid: 22ff43bb1f7c97f40a646ef9c1cb0cc0, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 7.45
+      value: 6.1
       objectReference: {fileID: 0}
     - target: {fileID: 7630258545996082046, guid: 22ff43bb1f7c97f40a646ef9c1cb0cc0, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.00000004371139
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 7630258545996082046, guid: 22ff43bb1f7c97f40a646ef9c1cb0cc0, type: 3}
       propertyPath: m_LocalRotation.x
@@ -15046,7 +15082,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7630258545996082046, guid: 22ff43bb1f7c97f40a646ef9c1cb0cc0, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 7630258545996082046, guid: 22ff43bb1f7c97f40a646ef9c1cb0cc0, type: 3}
       propertyPath: m_LocalRotation.z
@@ -15551,8 +15587,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 926662403}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.28179914, y: -0, z: -0, w: 0.95947343}
-  m_LocalPosition: {x: 5.2, y: -1.9009414, z: 10.735109}
+  m_LocalRotation: {x: 0.28179726, y: -0, z: -0, w: 0.95947397}
+  m_LocalPosition: {x: 5.2, y: -1.901, z: 10.735}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15577,7 +15613,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.04, y: 0.24, z: 6.85}
+  m_Size: {x: 2.04, y: 0.24, z: 6.66}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &934519007
 GameObject:
@@ -16305,6 +16341,7 @@ GameObject:
   m_Component:
   - component: {fileID: 957009634}
   - component: {fileID: 957009635}
+  - component: {fileID: 957009636}
   m_Layer: 0
   m_Name: Light_SecretStairs_HatchGlow
   m_TagString: Untagged
@@ -16321,7 +16358,7 @@ Transform:
   m_GameObject: {fileID: 957009633}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.2, y: -1.45, z: 14.55}
+  m_LocalPosition: {x: 5.2, y: -1.55, z: 14.95}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -16337,8 +16374,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.95, g: 0.56, b: 0.22, a: 1}
-  m_Intensity: 1.85
+  m_Color: {r: 0.96, g: 0.6, b: 0.24, a: 1}
+  m_Intensity: 1.7
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -16392,6 +16429,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &957009636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 957009633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1001 &966145874
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -18781,6 +18847,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1131998109}
   - component: {fileID: 1131998110}
+  - component: {fileID: 1131998111}
   m_Layer: 0
   m_Name: Light_SecretStairs_Mid
   m_TagString: Untagged
@@ -18813,9 +18880,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.9, g: 0.22, b: 0.12, a: 1}
-  m_Intensity: 1.45
-  m_Range: 6.5
+  m_Color: {r: 0.9, g: 0.22, b: 0.14, a: 1}
+  m_Intensity: 1.35
+  m_Range: 6.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -18868,6 +18935,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1131998111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1131998108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1134515772
 GameObject:
   m_ObjectHideFlags: 0
@@ -20017,7 +20113,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1197128010}
   - component: {fileID: 1197128013}
-  - component: {fileID: 1197128012}
   - component: {fileID: 1197128011}
   m_Layer: 0
   m_Name: Rail_Right
@@ -20090,27 +20185,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &1197128012
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1197128009}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!33 &1197128013
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -25222,9 +25296,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1490671831}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.2419219, y: -0, z: -0, w: 0.9702957}
-  m_LocalPosition: {x: 5.2, y: 1.45, z: 11.6}
-  m_LocalScale: {x: 2.8, y: 0.36, z: 8.6}
+  m_LocalRotation: {x: 0.28179726, y: -0, z: -0, w: 0.95947397}
+  m_LocalPosition: {x: 5.2, y: 1.06, z: 10.99}
+  m_LocalScale: {x: 2.8, y: 0.36, z: 6.6}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1297825122}

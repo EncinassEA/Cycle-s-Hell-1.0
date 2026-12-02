@@ -29,6 +29,8 @@ namespace CyclesHell.Interaction
         private bool isTransitioning;
         private AudioSource sfxSource;
         private AudioClip heavyMetalDoorClip;
+        private BoxCollider triggerBox;
+        private CharacterController cachedPlayerCC;
 
         private void Awake()
         {
@@ -37,6 +39,30 @@ namespace CyclesHell.Interaction
             sfxSource.loop = false;
             sfxSource.spatialBlend = 0f;
             heavyMetalDoorClip = CreateHeavyMetalDoorCloseClip();
+
+            foreach (BoxCollider bc in GetComponents<BoxCollider>())
+            {
+                if (bc != null && bc.isTrigger)
+                {
+                    triggerBox = bc;
+                    break;
+                }
+            }
+        }
+
+        private void Update()
+        {
+            if (!triggerOnEnter || isTransitioning || triggerBox == null || !triggerBox.enabled) return;
+
+            if (cachedPlayerCC == null)
+            {
+                cachedPlayerCC = FindAnyObjectByType<CharacterController>();
+            }
+
+            if (cachedPlayerCC != null && cachedPlayerCC.enabled && triggerBox.bounds.Intersects(cachedPlayerCC.bounds))
+            {
+                StartTransition();
+            }
         }
 
         private void OnDestroy()
@@ -82,7 +108,16 @@ namespace CyclesHell.Interaction
             if (isTransitioning) return;
             isTransitioning = true;
             Time.timeScale = 1f;
-            StartCoroutine(TransitionRoutine());
+            AudioListener.pause = false;
+
+            if (isActiveAndEnabled)
+            {
+                StartCoroutine(TransitionRoutine());
+            }
+            else
+            {
+                LoadTargetSceneSafe();
+            }
         }
 
         private IEnumerator TransitionRoutine()
@@ -109,14 +144,17 @@ namespace CyclesHell.Interaction
                 sfxSource.PlayOneShot(heavyMetalDoorClip, 0.92f);
             }
 
-            // Crear overlay VHS oscuro con fundido limpio
-            Canvas canvas = FindAnyObjectByType<Canvas>();
+            // Crear Canvas dedicado ScreenSpaceOverlay de máxima prioridad para el fundido oscuro VHS
+            GameObject canvasGo = new GameObject("BasementTransitionCanvas", typeof(Canvas), typeof(CanvasScaler));
+            Canvas overlayCanvas = canvasGo.GetComponent<Canvas>();
+            overlayCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            overlayCanvas.sortingOrder = 9999;
+            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+
             GameObject overlayGo = new GameObject("BasementTransitionOverlay", typeof(RectTransform), typeof(Image));
-            if (canvas != null)
-            {
-                overlayGo.transform.SetParent(canvas.transform, false);
-                overlayGo.transform.SetAsLastSibling();
-            }
+            overlayGo.transform.SetParent(canvasGo.transform, false);
             RectTransform rt = overlayGo.GetComponent<RectTransform>();
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
@@ -154,32 +192,40 @@ namespace CyclesHell.Interaction
             sTmp.alignment = TextAlignmentOptions.Center;
             sTmp.color = new Color(0.68f, 0.78f, 0.70f, 0f);
 
+            float duration = Mathf.Max(0.4f, transitionDuration);
             float elapsed = 0f;
-            float fadeTime = 0.75f;
-            while (elapsed < transitionDuration)
+            float fadeTime = Mathf.Min(0.75f, duration * 0.5f);
+            while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                float alpha = Mathf.Clamp01(elapsed / fadeTime);
-                bg.color = new Color(0.01f, 0.012f, 0.01f, alpha);
+                float alpha = Mathf.Clamp01(elapsed / Mathf.Max(0.05f, fadeTime));
+                if (bg != null) bg.color = new Color(0.01f, 0.012f, 0.01f, alpha);
                 float txtAlpha = Mathf.Clamp01((elapsed - 0.25f) / 0.55f);
                 float flicker = 0.86f + 0.14f * Mathf.PerlinNoise(elapsed * 20f, 1.3f);
-                tTmp.color = new Color(0.92f, 0.96f, 0.90f, txtAlpha * flicker);
-                sTmp.color = new Color(0.68f, 0.78f, 0.70f, txtAlpha * 0.85f);
+                if (tTmp != null) tTmp.color = new Color(0.92f, 0.96f, 0.90f, txtAlpha * flicker);
+                if (sTmp != null) sTmp.color = new Color(0.68f, 0.78f, 0.70f, txtAlpha * 0.85f);
                 yield return null;
             }
 
+            LoadTargetSceneSafe();
+        }
+
+        private void LoadTargetSceneSafe()
+        {
             // Garantizar estado limpio al cargar Nivel_PruebaCamara
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
 
-            if (!string.IsNullOrWhiteSpace(targetSceneName) && Application.CanStreamedLevelBeLoaded(targetSceneName))
+            string sceneToLoad = string.IsNullOrWhiteSpace(targetSceneName) ? "Nivel_PruebaCamara" : targetSceneName.Trim();
+            if (Application.CanStreamedLevelBeLoaded(sceneToLoad))
             {
-                SceneManager.LoadScene(targetSceneName);
+                SceneManager.LoadScene(sceneToLoad);
             }
             else
             {
-                Debug.LogError($"[BasementTransitionTrigger] La escena '{targetSceneName}' no está en Build Settings.");
+                Debug.LogError($"[BasementTransitionTrigger] La escena '{sceneToLoad}' no está en Build Settings.");
             }
         }
 
