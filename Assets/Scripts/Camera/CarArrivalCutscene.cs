@@ -12,32 +12,34 @@ using CyclesHell.UI;
 namespace CyclesHell.Camcorder
 {
     /// <summary>
-    /// Cinemática de llegada en carro para "Nivel_01_Cabana.unity" (saltable en cualquier momento con Espacio).
-    /// - MODO VIDEO OPCIONAL: Si asignas un VideoClip (p. ej. Assets/Video/IntroCoche.mp4) en el Inspector,
-    ///   reproduce el video a pantalla completa con audio y al terminar entrega el control frente al porche.
-    /// - MODO 3D EN TIEMPO REAL (activo por defecto, ~8.8s):
-    ///   FASE 1 (~3.5s) — Llegada en movimiento: el carro arranca ~15m atrás en el camino de tierra y avanza
-    ///                    desacelerando hasta frenar frente al porche con cabeceo de frenado y faros cortando la niebla.
-    ///   FASE 2 (~2.5s) — Apagado y bajada: motor apagándose, leve parpadeo de faros, seguro/puerta abriéndose,
-    ///                    salida fluida con head-bobbing natural y portazo al cerrar.
-    ///   FASE 3 (~2.8s) — Encendido de videocámara: par de pasos hacia la cabaña mirando hacia las ventanas del
-    ///                    segundo piso (una luz superior se apaga para generar tensión), encendido VHS con estática,
-    ///                    enfoque rápido y texto de fecha/sinopsis antes de entregar el control limpio.
+    /// Cinemática de llegada en carro por carretera de tierra para "Nivel_01_Cabana.unity" (saltable con Espacio).
+    /// - MODO VIDEO OPCIONAL: si asignas introVideoClip reproduce el .mp4 a pantalla completa.
+    /// - MODO 3D EN TIEMPO REAL (~12.4s):
+    ///   FASE 1 (~7.6s) — Recorrido en 1.ª persona dentro del carro por la carretera de tierra entre árboles (~88m),
+    ///                    viendo el volante girar sutilmente, tablero encendido y faros iluminando los troncos,
+    ///                    mientras suena la radio AM vieja + motor + grava. Al estacionar, la radio se apaga con clic seco.
+    ///   FASE 2 (~2.4s) — Apagado del motor, leve parpadeo de faros, salida del carro y portazo.
+    ///   FASE 3 (~2.4s) — Encendido de videocámara VHS mirando la cabaña y entrega limpia del control.
     /// 100% Unity 6, URP y exclusivamente UnityEngine.InputSystem.
     /// </summary>
     public class CarArrivalCutscene : MonoBehaviour
     {
-        [Header("Modo Video Opcional (Arrastra aquí Assets/Video/IntroCoche.mp4)")]
+        [Header("Modo Video Opcional (Arrastra aquí un .mp4 si deseas reemplazar el 3D)")]
         [SerializeField] private VideoClip introVideoClip;
 
-        [Header("Modo 3D en Tiempo Real — Carro y Recorrido")]
+        [Header("Radio del Carro (Arrastra aquí un clip real o déjalo vacío para radio AM procedural)")]
+        public AudioClip carRadioClip;
+        [SerializeField, Range(0f, 1f)] private float radioVolume = 0.52f;
+
+        [Header("Modo 3D en Tiempo Real — Carro y Carretera de Tierra")]
         [SerializeField] private Transform doctorCarTransform;
         [SerializeField] private Transform carSeatCameraAnchor;
+        [SerializeField] private Transform steeringWheelPivot;
         [SerializeField] private Transform exitStandingAnchor;
-        [SerializeField] private float approachDistance = 15.0f;
-        [SerializeField] private float phase1DriveDuration = 3.5f;
-        [SerializeField] private float phase2ExitDuration = 2.5f;
-        [SerializeField] private float phase3CamcorderDuration = 2.8f;
+        [SerializeField] private float approachDistance = 88.0f;
+        [SerializeField] private float phase1DriveDuration = 7.6f;
+        [SerializeField] private float phase2ExitDuration = 2.4f;
+        [SerializeField] private float phase3CamcorderDuration = 2.4f;
 
         [Header("Tensión en Ventana Superior (Opcional)")]
         [SerializeField] private Light upstairsWindowTeaseLight;
@@ -62,7 +64,12 @@ namespace CyclesHell.Camcorder
 
         private InputAction skipAction;
         private AudioSource audioSrc;
-        private AudioClip sfxDriveBrake;
+        private AudioSource radioSource;
+        private AudioSource engineLoopSource;
+
+        private AudioClip sfxEngineLoop;
+        private AudioClip sfxRadioProcedural;
+        private AudioClip sfxRadioClickOff;
         private AudioClip sfxEngineOff;
         private AudioClip sfxDoorOpen;
         private AudioClip sfxDoorSlam;
@@ -81,6 +88,7 @@ namespace CyclesHell.Camcorder
 
         private Vector3 finalCarPos;
         private Quaternion finalCarRot;
+        private Quaternion steeringBaseLocalRot;
         private Light[] carHeadlights;
         private float[] carHeadlightBaseIntensities;
 
@@ -104,6 +112,11 @@ namespace CyclesHell.Camcorder
             if (carSeatCameraAnchor == null && doctorCarTransform != null)
             {
                 carSeatCameraAnchor = doctorCarTransform.Find("CarSeatCameraAnchor");
+            }
+            if (steeringWheelPivot == null && doctorCarTransform != null)
+            {
+                Transform interior = doctorCarTransform.Find("Interior_Cabin");
+                if (interior != null) steeringWheelPivot = interior.Find("SteeringWheel_Pivot");
             }
 
             if (cameraPivot == null && playerController != null)
@@ -132,7 +145,21 @@ namespace CyclesHell.Camcorder
             audioSrc.playOnAwake = false;
             audioSrc.spatialBlend = 0f;
 
-            sfxDriveBrake = CreateDriveAndGravelBrakeClip();
+            radioSource = gameObject.AddComponent<AudioSource>();
+            radioSource.playOnAwake = false;
+            radioSource.loop = true;
+            radioSource.spatialBlend = 0f;
+            radioSource.volume = radioVolume;
+
+            engineLoopSource = gameObject.AddComponent<AudioSource>();
+            engineLoopSource.playOnAwake = false;
+            engineLoopSource.loop = true;
+            engineLoopSource.spatialBlend = 0f;
+            engineLoopSource.volume = 0.56f;
+
+            sfxEngineLoop = CreateEngineAndDirtRoadLoopClip();
+            if (carRadioClip == null) sfxRadioProcedural = CreateCreepyAmRadioLoopClip();
+            sfxRadioClickOff = CreateRadioSwitchOffClickClip();
             sfxEngineOff = CreateEngineShutoffClip();
             sfxDoorOpen = CreateCarDoorOpenClip();
             sfxDoorSlam = CreateCarDoorSlamClip();
@@ -145,7 +172,9 @@ namespace CyclesHell.Camcorder
         private void OnDestroy()
         {
             skipAction?.Dispose();
-            if (sfxDriveBrake != null) Destroy(sfxDriveBrake);
+            if (sfxEngineLoop != null) Destroy(sfxEngineLoop);
+            if (sfxRadioProcedural != null) Destroy(sfxRadioProcedural);
+            if (sfxRadioClickOff != null) Destroy(sfxRadioClickOff);
             if (sfxEngineOff != null) Destroy(sfxEngineOff);
             if (sfxDoorOpen != null) Destroy(sfxDoorOpen);
             if (sfxDoorSlam != null) Destroy(sfxDoorSlam);
@@ -165,6 +194,11 @@ namespace CyclesHell.Camcorder
                 {
                     carHeadlightBaseIntensities[i] = carHeadlights[i].intensity;
                 }
+            }
+
+            if (steeringWheelPivot != null)
+            {
+                steeringBaseLocalRot = steeringWheelPivot.localRotation;
             }
 
             if (playerController != null)
@@ -322,7 +356,7 @@ namespace CyclesHell.Camcorder
             if (cutsceneOverlayRoot != null) cutsceneOverlayRoot.SetActive(true);
             if (skipHintText != null) skipHintText.text = "[ESPACIO] SALTAR SECUENCIA";
             if (synopsisSubtitleText != null) synopsisSubtitleText.text = "";
-            if (statusTagText != null) statusTagText.text = "23:05   LLEGADA A LA CABAÑA";
+            if (statusTagText != null) statusTagText.text = "23:04   CARRETERA DEL BOSQUE  //  RADIO AM 1040";
 
             if (camcorderController != null)
             {
@@ -337,69 +371,122 @@ namespace CyclesHell.Camcorder
             CharacterController cc = playerController != null ? playerController.GetComponent<CharacterController>() : null;
             if (cc != null) cc.enabled = false;
 
-            // Posicionar carro 15m atrás sobre el camino de tierra
-            Vector3 driveForward = doctorCarTransform != null ? doctorCarTransform.forward : Vector3.forward;
-            driveForward.y = 0f;
-            if (driveForward.sqrMagnitude < 0.01f) driveForward = Vector3.forward;
-            driveForward.Normalize();
+            // Recorrido sobre la carretera recta de tierra (-Z hacia la cabaña en +Z) terminando exactamente en finalCarPos
+            Vector3 roadStartPos = new Vector3(0.0f, finalCarPos.y, finalCarPos.z - Mathf.Max(20f, approachDistance));
+            Quaternion roadStraightRot = Quaternion.Euler(0f, 0f, 0f);
 
-            Vector3 startCarPos = finalCarPos - driveForward * approachDistance;
             if (doctorCarTransform != null)
             {
-                doctorCarTransform.position = startCarPos;
-                doctorCarTransform.rotation = finalCarRot;
+                doctorCarTransform.position = roadStartPos;
+                doctorCarTransform.rotation = roadStraightRot;
             }
 
             Vector3 standingEyePos = finalPlayerPos + defaultPivotLocalPos;
             Vector3 preStepPos = standingEyePos - Vector3.forward * 1.35f;
 
             // =========================================================================
-            // FASE 1 (~3.5s) — LLEGADA EN MOVIMIENTO CON FRENADO SOBRE GRAVA/TIERRA
+            // FASE 1 (~7.6s) — RECORRIDO POR CARRETERA DE TIERRA + RADIO AM DE FONDO
             // =========================================================================
-            if (audioSrc != null && sfxDriveBrake != null)
+            if (engineLoopSource != null && sfxEngineLoop != null)
             {
-                audioSrc.PlayOneShot(sfxDriveBrake, 0.76f);
+                engineLoopSource.clip = sfxEngineLoop;
+                engineLoopSource.pitch = 1.05f;
+                engineLoopSource.volume = 0.56f;
+                engineLoopSource.Play();
+            }
+
+            AudioClip radioClip = carRadioClip != null ? carRadioClip : sfxRadioProcedural;
+            if (radioSource != null && radioClip != null)
+            {
+                radioSource.clip = radioClip;
+                radioSource.volume = radioVolume;
+                radioSource.Play();
             }
 
             float t = 0f;
-            while (t < phase1DriveDuration && isPlaying)
+            float driveDur = Mathf.Max(3.5f, phase1DriveDuration);
+            while (t < driveDur && isPlaying)
             {
                 t += Time.deltaTime;
-                float u = Mathf.Clamp01(t / Mathf.Max(0.1f, phase1DriveDuration));
-                // Desaceleración realista (ease-out cúbico)
-                float easeOut = 1f - Mathf.Pow(1f - u, 3f);
+                float u = Mathf.Clamp01(t / driveDur);
 
-                // Ligero cabeceo de frenado al detenerse (u = 0.72..1.0)
-                float brakePitch = 0f;
-                if (u > 0.72f)
+                // Velocidad de crucero sobre tierra y desaceleración realista en el tramo final (u = 0.72..1.0)
+                float progress;
+                if (u < 0.72f)
                 {
-                    float bu = (u - 0.72f) / 0.28f;
-                    brakePitch = Mathf.Sin(bu * Mathf.PI) * 1.9f * (1f - bu * 0.35f);
+                    progress = (u / 0.72f) * 0.80f;
+                }
+                else
+                {
+                    float du = (u - 0.72f) / 0.28f;
+                    float decel = 1f - Mathf.Pow(1f - du, 2.6f);
+                    progress = 0.80f + 0.20f * decel;
                 }
 
-                // Vibración sutil del camino de tierra (se reduce al frenar)
-                float roadBump = (Mathf.PerlinNoise(t * 9.5f, 0.4f) - 0.5f) * 0.032f * (1f - u);
+                // Micro-curvas naturales del camino de tierra y ajuste suave al estacionar
+                float lateralCurve = Mathf.Sin(progress * Mathf.PI * 2.0f) * 0.45f * (1f - progress);
+                Vector3 basePos = Vector3.Lerp(roadStartPos, finalCarPos, progress);
+                basePos.x += lateralCurve;
+
+                // Baches y balanceo de suspensión sobre camino irregular (se calma al frenar)
+                float speedFactor = u < 0.72f ? 1f : Mathf.Clamp01(1f - (u - 0.72f) / 0.28f);
+                float bumpY = (Mathf.PerlinNoise(t * 7.8f, 0.35f) - 0.5f) * 0.065f * speedFactor;
+                float rollDeg = (Mathf.PerlinNoise(t * 4.2f, 2.7f) - 0.5f) * 2.4f * speedFactor;
+
+                // Cabeceo al frenar frente a la cabaña
+                float brakePitch = 0f;
+                if (u > 0.76f)
+                {
+                    float bu = (u - 0.76f) / 0.24f;
+                    brakePitch = Mathf.Sin(bu * Mathf.PI) * 2.1f * (1f - bu * 0.35f);
+                }
+
+                // Orientación suave hacia la posición estacionada en el último 30%
+                float parkBlend = Mathf.Clamp01((progress - 0.70f) / 0.30f);
+                float smoothPark = parkBlend * parkBlend * (3f - 2f * parkBlend);
+                float roadHeading = Mathf.Cos(progress * Mathf.PI * 2.0f) * 2.2f * (1f - progress);
+                Quaternion baseRot = Quaternion.Slerp(Quaternion.Euler(0f, roadHeading, 0f), finalCarRot, smoothPark);
 
                 if (doctorCarTransform != null)
                 {
-                    Vector3 curCarPos = Vector3.Lerp(startCarPos, finalCarPos, easeOut);
-                    curCarPos.y = finalCarPos.y + roadBump * 0.5f;
-                    doctorCarTransform.position = curCarPos;
-                    doctorCarTransform.rotation = finalCarRot * Quaternion.Euler(brakePitch, 0f, 0f);
+                    basePos.y = finalCarPos.y + bumpY * 0.65f;
+                    doctorCarTransform.position = basePos;
+                    doctorCarTransform.rotation = baseRot * Quaternion.Euler(brakePitch, 0f, rollDeg);
                 }
 
+                // Girar el volante ligeramente acorde al camino
+                if (steeringWheelPivot != null)
+                {
+                    float steerAngle = -roadHeading * 9.5f - (parkBlend > 0f && parkBlend < 0.98f ? 14f * Mathf.Sin(parkBlend * Mathf.PI) : 0f);
+                    steeringWheelPivot.localRotation = steeringBaseLocalRot * Quaternion.Euler(0f, 0f, steerAngle);
+                }
+
+                // Cámara en primera persona desde el asiento del conductor (ve volante, tablero encendido y carretera)
                 if (cameraPivot != null && carSeatCameraAnchor != null)
                 {
-                    cameraPivot.position = carSeatCameraAnchor.position + new Vector3(0f, roadBump * 0.4f, 0f);
-                    float yaw = (doctorCarTransform != null ? doctorCarTransform.eulerAngles.y : 0f) + Mathf.Sin(u * Mathf.PI) * 3.5f;
-                    cameraPivot.rotation = Quaternion.Euler(2.5f + brakePitch * 0.8f, yaw, 0f);
+                    cameraPivot.position = carSeatCameraAnchor.position + new Vector3(0f, bumpY * 0.35f, 0f);
+                    float lookYaw = (doctorCarTransform != null ? doctorCarTransform.eulerAngles.y : 0f) + Mathf.Sin(u * Mathf.PI * 1.5f) * 2.8f;
+                    float lookPitch = 5.5f + brakePitch * 0.65f; // Inclinación suave que encuadra tablero + volante + carretera
+                    cameraPivot.rotation = Quaternion.Euler(lookPitch, lookYaw, rollDeg * 0.45f);
                 }
 
-                // Fade inicial suave desde negro (0 - 0.9s)
+                // Bajar revoluciones del motor al frenar
+                if (engineLoopSource != null)
+                {
+                    engineLoopSource.pitch = Mathf.Lerp(0.76f, 1.08f, speedFactor);
+                    engineLoopSource.volume = Mathf.Lerp(0.32f, 0.56f, speedFactor);
+                }
+
+                if (statusTagText != null && u > 0.72f)
+                {
+                    statusTagText.text = "23:05   LLEGADA A LA CABAÑA";
+                }
+
+                // Fade inicial suave desde negro (0 - 1.0s)
                 if (staticFadeOverlay != null)
                 {
                     Color c = staticFadeOverlay.color;
-                    c.a = Mathf.Clamp01(1f - (t / 0.9f));
+                    c.a = Mathf.Clamp01(1f - (t / 1.0f));
                     staticFadeOverlay.color = c;
                 }
                 if (vhsScanBar != null) vhsScanBar.enabled = false;
@@ -407,19 +494,24 @@ namespace CyclesHell.Camcorder
                 yield return null;
             }
 
-            // Asegurar carro completamente quieto en su sitio final
+            // Estacionar completamente y apagar la radio con clic seco + detener motor
             if (doctorCarTransform != null)
             {
                 doctorCarTransform.position = finalCarPos;
                 doctorCarTransform.rotation = finalCarRot;
             }
+            if (steeringWheelPivot != null) steeringWheelPivot.localRotation = steeringBaseLocalRot;
+
+            if (radioSource != null) radioSource.Stop();
+            if (engineLoopSource != null) engineLoopSource.Stop();
+            if (audioSrc != null && sfxRadioClickOff != null) audioSrc.PlayOneShot(sfxRadioClickOff, 0.85f);
 
             // =========================================================================
-            // FASE 2 (~2.5s) — APAGADO DEL MOTOR, PARPADEO DE FAROS Y BAJADA DEL CARRO
+            // FASE 2 (~2.4s) — APAGADO DEL MOTOR, PARPADEO DE FAROS Y BAJADA DEL CARRO
             // =========================================================================
             if (audioSrc != null && sfxEngineOff != null) audioSrc.PlayOneShot(sfxEngineOff, 0.74f);
 
-            Vector3 seatWorldPos = carSeatCameraAnchor != null ? carSeatCameraAnchor.position : finalCarPos + new Vector3(-0.4f, 1.32f, 0.15f);
+            Vector3 seatWorldPos = carSeatCameraAnchor != null ? carSeatCameraAnchor.position : finalCarPos + new Vector3(-0.38f, 1.14f, -0.05f);
             Vector3 outsideDoorPos = finalCarPos + (doctorCarTransform != null ? -doctorCarTransform.right * 1.55f : Vector3.left * 1.55f) + Vector3.up * 1.55f;
 
             bool doorOpenPlayed = false;
@@ -430,7 +522,6 @@ namespace CyclesHell.Camcorder
                 t += Time.deltaTime;
                 float u = Mathf.Clamp01(t / Mathf.Max(0.1f, phase2ExitDuration));
 
-                // Leve parpadeo de faros al apagar el motor (0.15s..0.55s)
                 if (carHeadlights != null && t >= 0.12f && t <= 0.62f)
                 {
                     float flick = (Mathf.PerlinNoise(t * 28f, 1.9f) > 0.55f) ? 0.45f : 0.95f;
@@ -441,22 +532,19 @@ namespace CyclesHell.Camcorder
                     SetCarHeadlightsMultiplier(1f);
                 }
 
-                // Seguro y puerta abriéndose a los 0.45s
-                if (!doorOpenPlayed && t >= 0.45f)
+                if (!doorOpenPlayed && t >= 0.42f)
                 {
                     doorOpenPlayed = true;
                     if (audioSrc != null && sfxDoorOpen != null) audioSrc.PlayOneShot(sfxDoorOpen, 0.78f);
                 }
 
-                // Portazo pesado al cerrar a los 1.95s
-                if (!doorSlamPlayed && t >= 1.95f)
+                if (!doorSlamPlayed && t >= 1.88f)
                 {
                     doorSlamPlayed = true;
                     if (audioSrc != null && sfxDoorSlam != null) audioSrc.PlayOneShot(sfxDoorSlam, 0.85f);
                     if (CameraShake.Instance != null) CameraShake.Instance.Shake(0.05f, 0.16f);
                 }
 
-                // Cámara sale suavemente del asiento -> costado izquierdo -> camina hacia el camino frente al porche
                 if (cameraPivot != null)
                 {
                     Vector3 camPos;
@@ -468,20 +556,19 @@ namespace CyclesHell.Camcorder
                         float e1 = u / 0.45f;
                         float s1 = e1 * e1 * (3f - 2f * e1);
                         camPos = Vector3.Lerp(seatWorldPos, outsideDoorPos, s1);
-                        lookYaw = Mathf.Lerp(8f, -24f, s1);
-                        lookPitch = Mathf.Lerp(4f, 10f, s1);
+                        lookYaw = Mathf.Lerp(8f, -22f, s1);
+                        lookPitch = Mathf.Lerp(5f, 9f, s1);
                     }
                     else
                     {
                         float e2 = (u - 0.45f) / 0.55f;
                         float s2 = e2 * e2 * (3f - 2f * e2);
                         camPos = Vector3.Lerp(outsideDoorPos, preStepPos, s2);
-                        // Head-bobbing natural al dar los primeros pasos alrededor del carro
                         float bobY = Mathf.Abs(Mathf.Sin(e2 * Mathf.PI * 3f)) * 0.055f;
                         float bobX = Mathf.Cos(e2 * Mathf.PI * 1.5f) * 0.03f;
                         camPos += new Vector3(bobX, bobY, 0f);
-                        lookYaw = Mathf.Lerp(-24f, -4f, s2);
-                        lookPitch = Mathf.Lerp(10f, -6f, s2);
+                        lookYaw = Mathf.Lerp(-22f, -4f, s2);
+                        lookPitch = Mathf.Lerp(9f, -6f, s2);
                     }
 
                     cameraPivot.position = camPos;
@@ -494,7 +581,7 @@ namespace CyclesHell.Camcorder
             SetCarHeadlightsMultiplier(1f);
 
             // =========================================================================
-            // FASE 3 (~2.8s) — PASOS HACIA LA CABAÑA, LUZ EN VENTANA SUPERIOR Y VHS ON
+            // FASE 3 (~2.4s) — PASOS HACIA LA CABAÑA, LUZ EN VENTANA SUPERIOR Y VHS ON
             // =========================================================================
             bool camOnTriggered = false;
             bool windowLightSnappedOff = false;
@@ -504,8 +591,7 @@ namespace CyclesHell.Camcorder
                 t += Time.deltaTime;
                 float u = Mathf.Clamp01(t / Mathf.Max(0.1f, phase3CamcorderDuration));
 
-                // Encendido de videocámara VHS a los 0.35s
-                if (!camOnTriggered && t >= 0.35f)
+                if (!camOnTriggered && t >= 0.32f)
                 {
                     camOnTriggered = true;
                     if (audioSrc != null && sfxTapeOn != null) audioSrc.PlayOneShot(sfxTapeOn, 0.78f);
@@ -517,14 +603,12 @@ namespace CyclesHell.Camcorder
                     if (statusTagText != null) statusTagText.text = "● REC   CINTA #01 — CABAÑA";
                 }
 
-                // Luz de la ventana del segundo piso se apaga de golpe justo cuando mira arriba (0.85s)
                 if (!windowLightSnappedOff && t >= 0.85f)
                 {
                     windowLightSnappedOff = true;
                     if (upstairsWindowTeaseLight != null) upstairsWindowTeaseLight.enabled = false;
                 }
 
-                // Par de pasos suaves hacia la cabaña mirando arriba a las ventanas oscuras y luego al porche
                 if (cameraPivot != null)
                 {
                     float walkU = Mathf.Clamp01(u / 0.75f);
@@ -533,24 +617,22 @@ namespace CyclesHell.Camcorder
                     float stepBob = (walkU < 1f) ? Mathf.Abs(Mathf.Sin(walkU * Mathf.PI * 2.5f)) * 0.045f : 0f;
                     pos.y += stepBob;
 
-                    // Mira hacia las ventanas superiores (-18°) y baja hacia la entrada principal (0°)
                     float pitchCurve = u < 0.45f
-                        ? Mathf.Lerp(-6f, -18f, u / 0.45f)
-                        : Mathf.Lerp(-18f, 0f, (u - 0.45f) / 0.55f);
+                        ? Mathf.Lerp(-6f, -16f, u / 0.45f)
+                        : Mathf.Lerp(-16f, 0f, (u - 0.45f) / 0.55f);
                     float yawCurve = Mathf.Lerp(-4f, 0f, u);
 
                     cameraPivot.position = pos;
                     cameraPivot.rotation = Quaternion.Euler(pitchCurve, yawCurve, 0f);
                 }
 
-                // Estática VHS + enfoque rápido URP al encender cámara
-                float vhsBoot = Mathf.Clamp01((t - 0.35f) / 1.05f);
-                if (t >= 0.35f)
+                float vhsBoot = Mathf.Clamp01((t - 0.32f) / 1.0f);
+                if (t >= 0.32f)
                 {
                     if (staticFadeOverlay != null)
                     {
                         Color c = staticFadeOverlay.color;
-                        c.a = (1f - vhsBoot) * 0.72f * (0.65f + 0.35f * Mathf.PerlinNoise(t * 42f, 0.5f));
+                        c.a = (1f - vhsBoot) * 0.70f * (0.65f + 0.35f * Mathf.PerlinNoise(t * 42f, 0.5f));
                         staticFadeOverlay.color = c;
                     }
                     if (vhsScanBar != null)
@@ -582,10 +664,9 @@ namespace CyclesHell.Camcorder
                     if (runtimeChroma != null) runtimeChroma.intensity.value = Mathf.Lerp(0.62f, initialChroma, vhsBoot);
                 }
 
-                // Subtítulo sincronizado de fecha/sinopsis
-                if (synopsisSubtitleText != null && t >= 0.45f)
+                if (synopsisSubtitleText != null && t >= 0.42f)
                 {
-                    float typeT = Mathf.Clamp01((t - 0.45f) / 1.85f);
+                    float typeT = Mathf.Clamp01((t - 0.42f) / 1.75f);
                     int len = Mathf.Clamp(Mathf.FloorToInt(arrivalSubtitle.Length * typeT), 0, arrivalSubtitle.Length);
                     synopsisSubtitleText.text = arrivalSubtitle.Substring(0, len);
                 }
@@ -605,14 +686,16 @@ namespace CyclesHell.Camcorder
 
             StopAllCoroutines();
             if (audioSrc != null) audioSrc.Stop();
+            if (radioSource != null) radioSource.Stop();
+            if (engineLoopSource != null) engineLoopSource.Stop();
             CleanupVideoResources();
 
-            // Garantizar carro estacionado en su posición final exacta con faros restaurados
             if (doctorCarTransform != null)
             {
                 doctorCarTransform.position = finalCarPos;
                 doctorCarTransform.rotation = finalCarRot;
             }
+            if (steeringWheelPivot != null) steeringWheelPivot.localRotation = steeringBaseLocalRot;
             SetCarHeadlightsMultiplier(1f);
 
             if (upstairsWindowTeaseLight != null)
@@ -695,34 +778,95 @@ namespace CyclesHell.Camcorder
             }
         }
 
-        private static AudioClip CreateDriveAndGravelBrakeClip()
+        private static AudioClip CreateEngineAndDirtRoadLoopClip()
         {
             const int sr = 22050;
-            const float dur = 3.55f;
+            const float dur = 4.0f;
             int n = Mathf.RoundToInt(sr * dur);
             float[] data = new float[n];
             uint rng = 551122u;
             float lp = 0f;
-            float phase = 0f;
             for (int i = 0; i < n; i++)
             {
                 float t = i / (float)sr;
-                float u = t / dur;
-                // Motor bajando de RPM suavemente (92 Hz -> 44 Hz)
-                float rpm = Mathf.Lerp(92f, 44f, u * u);
-                phase += (2f * Mathf.PI * rpm) / sr;
-                float engine = Mathf.Sin(phase) * 0.34f + Mathf.Sin(phase * 2f) * 0.16f + Mathf.Sin(phase * 0.5f) * 0.12f;
-
-                // Grava / tierra bajo neumáticos (más audible durante la frenada u = 0.5..0.95)
+                // Motor sedán 90s grave + grava constante bajo neumáticos
+                float eng = Mathf.Sin(2f * Mathf.PI * 58f * t) * 0.28f
+                          + Mathf.Sin(2f * Mathf.PI * 116f * t) * 0.14f
+                          + Mathf.Sin(2f * Mathf.PI * 29f * t) * 0.16f;
                 rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
                 float w = ((rng & 0xFFFF) / 32768f) - 1f;
-                lp = lp * 0.72f + w * 0.28f;
-                float gravelEnv = (u < 0.96f) ? Mathf.Lerp(0.30f, 0.75f, Mathf.Sin(Mathf.Clamp01(u / 0.96f) * Mathf.PI)) : 0f;
-                float masterEnv = Mathf.Clamp01((1f - u) * 5.5f + 0.25f) * Mathf.Clamp01(u * 12f);
-
-                data[i] = Mathf.Clamp((engine + lp * gravelEnv * 0.55f) * masterEnv, -0.92f, 0.92f);
+                lp = lp * 0.78f + w * 0.22f;
+                float crunch = (Mathf.Sin(2f * Mathf.PI * 3.5f * t) * 0.25f + 0.75f) * lp * 0.42f;
+                data[i] = Mathf.Clamp(eng + crunch, -0.88f, 0.88f);
             }
-            AudioClip c = AudioClip.Create("SFX_CarDriveAndBrakeGravel", n, 1, sr, false);
+            AudioClip c = AudioClip.Create("SFX_CarEngineDirtLoop", n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip CreateCreepyAmRadioLoopClip()
+        {
+            const int sr = 22050;
+            const float dur = 10.0f;
+            int n = Mathf.RoundToInt(sr * dur);
+            float[] data = new float[n];
+            uint rng = 10402004u;
+            float bp1 = 0f, bp2 = 0f;
+
+            // Notas lentas en tono menor inquietante filtradas como radio AM antigua (banda angosta 500-2200 Hz)
+            float[] melody = { 293.66f, 311.13f, 261.63f, 220.00f, 233.08f, 207.65f, 196.00f, 220.00f };
+
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                float w = ((rng & 0xFFFF) / 32768f) - 1f;
+
+                int noteIdx = Mathf.FloorToInt(t / 1.25f) % melody.Length;
+                float noteLocalT = t % 1.25f;
+                float env = Mathf.Sin(Mathf.Clamp01(noteLocalT / 1.25f) * Mathf.PI);
+                float wow = 1f + Mathf.Sin(2f * Mathf.PI * 1.4f * t) * 0.012f; // desafinación vieja AM
+                float f = melody[noteIdx] * wow;
+
+                float organ = (Mathf.Sin(2f * Mathf.PI * f * t) * 0.45f
+                             + Mathf.Sin(2f * Mathf.PI * f * 2.0f * t) * 0.24f
+                             + Mathf.Sin(2f * Mathf.PI * f * 0.5f * t) * 0.18f) * env;
+
+                // Interferencia periódica de estática de señal débil en el bosque
+                float fadeSignal = 0.48f + 0.52f * Mathf.PerlinNoise(t * 1.1f, 0.8f);
+                float staticBurst = Mathf.PerlinNoise(t * 4.5f, 3.2f) > 0.62f ? 0.45f : 0.14f;
+                float raw = organ * fadeSignal + w * staticBurst + Mathf.Sin(2f * Mathf.PI * 1020f * t) * 0.03f;
+
+                // Filtro paso-banda estilo bocina vieja de tablero AM + saturación leve
+                bp1 = bp1 * 0.62f + raw * 0.38f;
+                bp2 = bp2 * 0.92f + bp1 * 0.08f;
+                float amSound = (float)System.Math.Tanh((bp1 - bp2) * 2.4f) * 0.62f;
+
+                data[i] = Mathf.Clamp(amSound, -0.88f, 0.88f);
+            }
+
+            AudioClip c = AudioClip.Create("SFX_CarAmRadioCreepyLoop", n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip CreateRadioSwitchOffClickClip()
+        {
+            const int sr = 22050;
+            const float dur = 0.12f;
+            int n = Mathf.RoundToInt(sr * dur);
+            float[] data = new float[n];
+            uint rng = 889911u;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                float w = ((rng & 0xFFFF) / 32768f) - 1f;
+                float click = Mathf.Exp(-t * 115f) * (w * 0.72f + Mathf.Sin(2f * Mathf.PI * 1650f * t) * 0.45f);
+                float pop = Mathf.Exp(-t * 38f) * Mathf.Sin(2f * Mathf.PI * 180f * t) * 0.45f;
+                data[i] = Mathf.Clamp(click + pop, -0.95f, 0.95f);
+            }
+            AudioClip c = AudioClip.Create("SFX_CarRadioOffClick", n, 1, sr, false);
             c.SetData(data, 0);
             return c;
         }
@@ -800,17 +944,18 @@ namespace CyclesHell.Camcorder
             const float dur = 0.75f;
             int n = Mathf.RoundToInt(sr * dur);
             float[] data = new float[n];
-            uint rng = 987123u;
+            uint rng = 776655u;
             for (int i = 0; i < n; i++)
             {
                 float t = i / (float)sr;
                 rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
                 float w = ((rng & 0xFFFF) / 32768f) - 1f;
-                float click = Mathf.Exp(-t * 55f) * w * 0.65f;
-                float beep = (t >= 0.20f && t <= 0.32f) ? Mathf.Sin(2f * Mathf.PI * 1480f * t) * 0.30f : 0f;
-                data[i] = Mathf.Clamp(click + beep + w * 0.14f * Mathf.Exp(-t * 2.5f), -0.9f, 0.9f);
+                float beep = (t > 0.06f && t < 0.24f) ? Mathf.Sin(2f * Mathf.PI * 1480f * t) * 0.26f : 0f;
+                float burst = Mathf.Exp(-t * 4.8f) * w * 0.36f;
+                float motor = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(120f, 340f, t / dur) * t) * Mathf.Exp(-t * 2.5f) * 0.14f;
+                data[i] = Mathf.Clamp(beep + burst + motor, -0.92f, 0.92f);
             }
-            AudioClip c = AudioClip.Create("SFX_CamcorderOn", n, 1, sr, false);
+            AudioClip c = AudioClip.Create("SFX_VhsPowerOn", n, 1, sr, false);
             c.SetData(data, 0);
             return c;
         }

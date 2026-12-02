@@ -103,7 +103,7 @@ namespace CyclesHell.UI
         private void ApplyLabel(bool hovered)
         {
             if (labelText == null) return;
-            labelText.text = hovered ? $"▶  {baseLabel}" : baseLabel;
+            labelText.text = hovered ? $">  {baseLabel}" : baseLabel;
         }
 
         private void Update()

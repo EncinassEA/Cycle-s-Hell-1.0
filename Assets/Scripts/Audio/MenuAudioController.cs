@@ -68,6 +68,10 @@ namespace CyclesHell.Audio
         {
             if (ambientSource != null && ambientSource.clip != null && !ambientSource.isPlaying)
             {
+                if (ambientSource.clip.loadState == AudioDataLoadState.Unloaded)
+                {
+                    ambientSource.clip.LoadAudioData();
+                }
                 ambientSource.Play();
             }
         }
