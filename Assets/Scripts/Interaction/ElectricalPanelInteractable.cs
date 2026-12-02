@@ -1,6 +1,8 @@
+using System.Collections;
 using UnityEngine;
 using CyclesHell.AI;
 using CyclesHell.Camcorder;
+using CyclesHell.FX;
 
 namespace CyclesHell.Interaction
 {
@@ -32,6 +34,11 @@ namespace CyclesHell.Interaction
         [Header("Ruido e IA")]
         [SerializeField] private float noiseAlertRadius = 55f;
         [SerializeField] private EnemyAI enemyToAlert;
+
+        [Header("VFX Chispas Físicas al Instalar Fusible")]
+        [SerializeField] private ParticleSystem installSparksVfx;
+        [SerializeField] private Light sparkFlashLight;
+        [SerializeField] private float sparkFlashPeakIntensity = 7.5f;
 
         private bool isPowered;
         private AudioSource humAudioSource;
@@ -121,6 +128,8 @@ namespace CyclesHell.Interaction
                 CameraShake.Instance.Shake(0.10f, 0.28f);
             }
 
+            TriggerInstallSparksAndFlash();
+
             // Atraer a Entidad_09 por el fuerte ruido del tablero eléctrico encendiéndose
             if (enemyToAlert == null) enemyToAlert = FindAnyObjectByType<EnemyAI>();
             if (enemyToAlert != null)
@@ -138,6 +147,36 @@ namespace CyclesHell.Interaction
             {
                 interactor.ShowStatusMessage($"Fusible instalado en {sectorName} ({installed}/{total}) — ¡El zumbido eléctrico atrajo a la entidad!");
             }
+        }
+
+        private void TriggerInstallSparksAndFlash()
+        {
+            if (installSparksVfx != null)
+            {
+                installSparksVfx.Play(true);
+            }
+
+            if (sparkFlashLight != null && gameObject.activeInHierarchy)
+            {
+                StartCoroutine(SparkFlashRoutine());
+            }
+        }
+
+        private IEnumerator SparkFlashRoutine()
+        {
+            sparkFlashLight.enabled = true;
+            float dur = 0.42f;
+            float t = 0f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float u = 1f - Mathf.Clamp01(t / dur);
+                float flick = Mathf.PerlinNoise(Time.time * 55f, 0.4f) > 0.28f ? 1f : 0.25f;
+                sparkFlashLight.intensity = sparkFlashPeakIntensity * u * u * flick;
+                yield return null;
+            }
+            sparkFlashLight.intensity = 0f;
+            sparkFlashLight.enabled = false;
         }
 
         private void ApplyVisualState(bool powered)

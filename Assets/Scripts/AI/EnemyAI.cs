@@ -6,6 +6,7 @@ using CyclesHell.Survival;
 using CyclesHell.Audio;
 using CyclesHell.UI;
 using CyclesHell.Interaction;
+using CyclesHell.FX;
 
 namespace CyclesHell.AI
 {
@@ -68,6 +69,10 @@ namespace CyclesHell.AI
 
         [Header("Activación")]
         [SerializeField] private bool startDormant = false;
+
+        [Header("VFX Reacción Flash UV")]
+        [SerializeField] private ParticleSystem uvHitSmokeVfx;
+        [SerializeField] private ParticleSystem uvHitSparksVfx;
 
         private NavMeshAgent agent;
         private EnemyState currentState = EnemyState.Patrol;
@@ -311,7 +316,82 @@ namespace CyclesHell.AI
                 HorrorAudioManager.Instance.PlayEnemyFleeScreech();
             }
 
+            PlayUvHitReactionVfx();
             EnterState(EnemyState.Flee);
+        }
+
+        private void PlayUvHitReactionVfx()
+        {
+            if (uvHitSmokeVfx == null)
+            {
+                GameObject smokeGo = new GameObject("UV_HitDarkSmoke");
+                smokeGo.transform.SetParent(transform, false);
+                smokeGo.transform.localPosition = new Vector3(0f, 1.35f, 0f);
+                uvHitSmokeVfx = smokeGo.AddComponent<ParticleSystem>();
+                uvHitSmokeVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = uvHitSmokeVfx.main;
+                main.duration = 0.65f;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.65f, 1.25f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.4f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 1.05f);
+                main.maxParticles = 28;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(0.10f, 0.06f, 0.14f, 0.78f),
+                    new Color(0.22f, 0.12f, 0.28f, 0.58f));
+                var em = uvHitSmokeVfx.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[] { new ParticleSystem.Burst(0f, 20) });
+                var sh = uvHitSmokeVfx.shape;
+                sh.shapeType = ParticleSystemShapeType.Sphere;
+                sh.radius = 0.35f;
+                var col = uvHitSmokeVfx.colorOverLifetime;
+                col.enabled = true;
+                Gradient g = new Gradient();
+                g.SetKeys(
+                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.black, 1f) },
+                    new[] { new GradientAlphaKey(0.82f, 0f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+                smokeGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = VfxMaterialLibrary.GetSmokeTransparentMaterial();
+            }
+
+            if (uvHitSparksVfx == null)
+            {
+                GameObject spkGo = new GameObject("UV_HitVioletSparks");
+                spkGo.transform.SetParent(transform, false);
+                spkGo.transform.localPosition = new Vector3(0f, 1.35f, 0f);
+                uvHitSparksVfx = spkGo.AddComponent<ParticleSystem>();
+                uvHitSparksVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = uvHitSparksVfx.main;
+                main.duration = 0.45f;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.32f, 0.72f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 5.5f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.13f);
+                main.gravityModifier = 0.65f;
+                main.maxParticles = 36;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(0.92f, 0.58f, 1.0f, 1f),
+                    new Color(0.55f, 0.12f, 1.0f, 1f));
+                var em = uvHitSparksVfx.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[] { new ParticleSystem.Burst(0f, 26) });
+                var sh = uvHitSparksVfx.shape;
+                sh.shapeType = ParticleSystemShapeType.Sphere;
+                sh.radius = 0.30f;
+                var pr = spkGo.GetComponent<ParticleSystemRenderer>();
+                pr.renderMode = ParticleSystemRenderMode.Stretch;
+                pr.velocityScale = 0.04f;
+                pr.lengthScale = 1.8f;
+                pr.sharedMaterial = VfxMaterialLibrary.GetUvAdditiveMaterial();
+            }
+
+            if (uvHitSmokeVfx != null) uvHitSmokeVfx.Play(true);
+            if (uvHitSparksVfx != null) uvHitSparksVfx.Play(true);
         }
 
         private void EnterState(EnemyState nextState)

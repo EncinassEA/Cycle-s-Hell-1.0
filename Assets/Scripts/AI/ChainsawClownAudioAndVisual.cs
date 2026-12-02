@@ -21,6 +21,11 @@ namespace CyclesHell.AI
         [SerializeField] private Transform chainsawChainVisual;
         [SerializeField] private Transform rightArmPivot;
 
+        [Header("VFX Chispas de Motosierra (URP)")]
+        [SerializeField] private ParticleSystem chainsawSparks;
+        [SerializeField] private Light chainsawSparkLight;
+        [SerializeField] private float sparkLightBaseIntensity = 1.45f;
+
         [Header("Volumen y Alcance 3D")]
         [SerializeField] private float minDistance3D = 3.0f;
         [SerializeField] private float maxDistance3D = 36.0f;
@@ -65,6 +70,7 @@ namespace CyclesHell.AI
             {
                 if (idleSource != null) idleSource.volume = 0f;
                 if (chaseSource != null) chaseSource.volume = 0f;
+                UpdateChainsawSparks(false);
                 return;
             }
 
@@ -113,6 +119,32 @@ namespace CyclesHell.AI
                 float holdPitch = Mathf.Lerp(0f, -68f, blendChase);
                 float slashOsc = (state == EnemyState.Attack) ? Mathf.Sin(Time.time * 24f) * 18f : Mathf.Sin(Time.time * 7f) * 5f;
                 rightArmPivot.localRotation = Quaternion.Euler(holdPitch + slashOsc, -8f * blendChase, -6f);
+            }
+
+            UpdateChainsawSparks(state == EnemyState.Chase || state == EnemyState.Attack);
+        }
+
+        private void UpdateChainsawSparks(bool active)
+        {
+            if (chainsawSparks != null)
+            {
+                var em = chainsawSparks.emission;
+                if (em.enabled != active) em.enabled = active;
+                if (active && !chainsawSparks.isPlaying) chainsawSparks.Play();
+            }
+
+            if (chainsawSparkLight != null)
+            {
+                if (!active)
+                {
+                    if (chainsawSparkLight.enabled) chainsawSparkLight.enabled = false;
+                }
+                else
+                {
+                    chainsawSparkLight.enabled = true;
+                    float flick = Mathf.PerlinNoise(Time.time * 38f, 0.7f);
+                    chainsawSparkLight.intensity = sparkLightBaseIntensity * (flick > 0.35f ? Mathf.Lerp(0.45f, 1.35f, flick) : 0.15f);
+                }
             }
         }
 

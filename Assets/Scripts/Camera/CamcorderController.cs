@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using CyclesHell.AI;
 using CyclesHell.Audio;
+using CyclesHell.FX;
 
 namespace CyclesHell.Camcorder
 {
@@ -54,6 +55,7 @@ namespace CyclesHell.Camcorder
         [SerializeField] private float uvFlashMaxRange = 14f;
         [SerializeField] private float uvFlashMaxHalfAngle = 48f;
         [SerializeField] private LayerMask uvFlashObstacleMask = ~0;
+        [SerializeField] private ParticleSystem uvFlashBurstParticles;
 
         private InputAction toggleCamcorderAction;
         private InputAction toggleNightVisionAction;
@@ -262,36 +264,98 @@ namespace CyclesHell.Camcorder
                 HorrorAudioManager.Instance.PlayUvFlashSound();
             }
 
+            PlayUvFlashParticleBurst();
+
             OnUvFlashFired?.Invoke();
             TryRepelEnemyWithUvFlash();
             return true;
         }
 
+        private void PlayUvFlashParticleBurst()
+        {
+            if (uvFlashBurstParticles == null && targetCamera != null)
+            {
+                GameObject go = new GameObject("UV_FlashBurstParticles");
+                go.transform.SetParent(targetCamera.transform, false);
+                go.transform.localPosition = new Vector3(-0.04f, 0.02f, 0.28f);
+                go.transform.localRotation = Quaternion.identity;
+
+                uvFlashBurstParticles = go.AddComponent<ParticleSystem>();
+                uvFlashBurstParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = uvFlashBurstParticles.main;
+                main.duration = 0.32f;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.36f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(4.5f, 10.5f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.16f);
+                main.maxParticles = 36;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(0.86f, 0.55f, 1.0f, 0.90f),
+                    new Color(0.54f, 0.12f, 0.98f, 0.72f));
+
+                var emission = uvFlashBurstParticles.emission;
+                emission.rateOverTime = 0f;
+                emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 24) });
+
+                var shape = uvFlashBurstParticles.shape;
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.angle = 32f;
+                shape.radius = 0.08f;
+
+                var colorLife = uvFlashBurstParticles.colorOverLifetime;
+                colorLife.enabled = true;
+                Gradient g = new Gradient();
+                g.SetKeys(
+                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.62f, 0.20f, 1f), 1f) },
+                    new[] { new GradientAlphaKey(0.85f, 0f), new GradientAlphaKey(0f, 1f) });
+                colorLife.color = g;
+
+                var pr = go.GetComponent<ParticleSystemRenderer>();
+                pr.sharedMaterial = VfxMaterialLibrary.GetUvAdditiveMaterial();
+            }
+
+            if (uvFlashBurstParticles != null)
+            {
+                uvFlashBurstParticles.Play(true);
+            }
+        }
+
         private void TryRepelEnemyWithUvFlash()
         {
-            if (enemyAI == null) enemyAI = FindAnyObjectByType<EnemyAI>();
-            if (enemyAI == null || targetCamera == null || !enemyAI.gameObject.activeInHierarchy) return;
+            if (targetCamera == null) return;
+            EnemyAI[] enemies = FindObjectsByType<EnemyAI>();
+            if (enemies == null || enemies.Length == 0) return;
 
             Vector3 camPos = targetCamera.transform.position;
-            Vector3 enemyCenter = enemyAI.transform.position + Vector3.up * 1.25f;
-            Vector3 toEnemy = enemyCenter - camPos;
-            float dist = toEnemy.magnitude;
+            Vector3 camFwd = targetCamera.transform.forward;
 
-            if (dist > uvFlashMaxRange) return;
-
-            float angle = Vector3.Angle(targetCamera.transform.forward, toEnemy.normalized);
-            if (angle > uvFlashMaxHalfAngle) return;
-
-            if (Physics.Raycast(camPos, toEnemy.normalized, out RaycastHit hit, dist, uvFlashObstacleMask, QueryTriggerInteraction.Ignore))
+            for (int i = 0; i < enemies.Length; i++)
             {
-                if (hit.transform == enemyAI.transform || hit.transform.IsChildOf(enemyAI.transform))
+                EnemyAI ai = enemies[i];
+                if (ai == null || !ai.gameObject.activeInHierarchy || ai.IsDormant) continue;
+
+                Vector3 enemyCenter = ai.transform.position + Vector3.up * 1.25f;
+                Vector3 toEnemy = enemyCenter - camPos;
+                float dist = toEnemy.magnitude;
+
+                if (dist > uvFlashMaxRange) continue;
+
+                float angle = Vector3.Angle(camFwd, toEnemy.normalized);
+                if (angle > uvFlashMaxHalfAngle) continue;
+
+                if (Physics.Raycast(camPos, toEnemy.normalized, out RaycastHit hit, dist, uvFlashObstacleMask, QueryTriggerInteraction.Ignore))
                 {
-                    enemyAI.TriggerUvFlashFlee(camPos);
+                    if (hit.transform == ai.transform || hit.transform.IsChildOf(ai.transform))
+                    {
+                        ai.TriggerUvFlashFlee(camPos);
+                    }
                 }
-            }
-            else
-            {
-                enemyAI.TriggerUvFlashFlee(camPos);
+                else
+                {
+                    ai.TriggerUvFlashFlee(camPos);
+                }
             }
         }
 

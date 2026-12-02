@@ -355,6 +355,20 @@ namespace CyclesHell.Player
             }
         }
 
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (hit.moveDirection.y < -0.35f) return;
+            Rigidbody body = hit.collider.attachedRigidbody;
+            if (body == null || body.isKinematic) return;
+
+            CyclesHell.FX.PushableProp pushable = body.GetComponent<CyclesHell.FX.PushableProp>();
+            if (pushable != null)
+            {
+                float speedMult = IsSprinting ? 2.15f : 1.15f;
+                pushable.ApplyPlayerPush(hit.moveDirection, speedMult);
+            }
+        }
+
         private static float NormalizeAngle(float angle)
         {
             if (angle > 180f)

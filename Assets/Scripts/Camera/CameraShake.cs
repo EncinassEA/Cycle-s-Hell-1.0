@@ -17,6 +17,8 @@ namespace CyclesHell.Camcorder
 
         private Vector3 baseLocalPosition;
         private Quaternion baseLocalRotation;
+        private Vector3 handheldPosOffset;
+        private Vector3 handheldEulerOffset;
 
         private float continuousIntensity;
         private float impulseIntensity;
@@ -36,6 +38,12 @@ namespace CyclesHell.Camcorder
             {
                 Instance = null;
             }
+        }
+
+        public void SetHandheldOffset(Vector3 posOffset, Vector3 eulerOffset)
+        {
+            handheldPosOffset = posOffset;
+            handheldEulerOffset = eulerOffset;
         }
 
         public void SetContinuousShake(float intensity)
@@ -80,11 +88,14 @@ namespace CyclesHell.Camcorder
                 }
             }
 
+            Vector3 targetBasePos = baseLocalPosition + handheldPosOffset;
+            Quaternion targetBaseRot = baseLocalRotation * Quaternion.Euler(handheldEulerOffset);
+
             float total = Mathf.Min(maxPositionOffset, continuousIntensity + currentImpulse);
             if (total <= 0.0005f)
             {
-                transform.localPosition = Vector3.Lerp(transform.localPosition, baseLocalPosition, 1f - Mathf.Exp(-18f * Time.deltaTime));
-                transform.localRotation = Quaternion.Slerp(transform.localRotation, baseLocalRotation, 1f - Mathf.Exp(-18f * Time.deltaTime));
+                transform.localPosition = Vector3.Lerp(transform.localPosition, targetBasePos, 1f - Mathf.Exp(-18f * Time.deltaTime));
+                transform.localRotation = Quaternion.Slerp(transform.localRotation, targetBaseRot, 1f - Mathf.Exp(-18f * Time.deltaTime));
                 return;
             }
 
@@ -93,8 +104,8 @@ namespace CyclesHell.Camcorder
             float oy = (Mathf.PerlinNoise(1.47f, t) * 2f - 1f) * total;
             float roll = (Mathf.PerlinNoise(t * 0.85f, 5.2f) * 2f - 1f) * (total / maxPositionOffset) * maxRollAngle;
 
-            transform.localPosition = baseLocalPosition + new Vector3(ox, oy, 0f);
-            transform.localRotation = baseLocalRotation * Quaternion.Euler(0f, 0f, roll);
+            transform.localPosition = targetBasePos + new Vector3(ox, oy, 0f);
+            transform.localRotation = targetBaseRot * Quaternion.Euler(0f, 0f, roll);
         }
     }
 }
