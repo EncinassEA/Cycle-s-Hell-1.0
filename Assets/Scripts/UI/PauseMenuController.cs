@@ -1,25 +1,38 @@
+using System.Globalization;
+using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using CyclesHell.Player;
 using CyclesHell.Camcorder;
+using CyclesHell.Gameplay;
 using CyclesHell.Survival;
 using CyclesHell.Interaction;
 
 namespace CyclesHell.UI
 {
     /// <summary>
-    /// Menú de Pausa estilo VHS 2004 (tecla Esc).
-    /// Solo se abre si el jugador no está leyendo un expediente ni muerto.
-    /// Usa exclusivamente el Nuevo Input System (UnityEngine.InputSystem).
+    /// Menú de Pausa estilo VHS 2004 (tecla Esc) sincronizado con la paleta del Menú Principal:
+    /// - Controles en vivo de VOLUMEN GENERAL (0%-100%) y BRILLO (PostExposure URP en vivo).
+    /// - Botones: REANUDAR, REINICIAR NIVEL y VOLVER AL MENÚ PRINCIPAL.
+    /// - 100% compatible con Time.timeScale = 0f y UnityEngine.InputSystem.
     /// </summary>
     public class PauseMenuController : MonoBehaviour
     {
-        [Header("UI de Pausa")]
+        [Header("UI de Pausa (VHS 2004)")]
         [SerializeField] private GameObject pausePanelRoot;
-        [SerializeField] private UnityEngine.UI.Button resumeButton;
-        [SerializeField] private UnityEngine.UI.Button mainMenuButton;
+        [SerializeField] private Button resumeButton;
+        [SerializeField] private Button restartLevelButton;
+        [SerializeField] private Button mainMenuButton;
         [SerializeField] private string mainMenuSceneName = "SampleScene";
+
+        [Header("Controles en Vivo de Brillo y Sonido")]
+        [SerializeField] private Slider volumeSlider;
+        [SerializeField] private TMP_Text volumeValueText;
+        [SerializeField] private Slider brightnessSlider;
+        [SerializeField] private TMP_Text brightnessValueText;
 
         [Header("Referencias del Jugador")]
         [SerializeField] private FirstPersonController firstPersonController;
@@ -30,6 +43,7 @@ namespace CyclesHell.UI
 
         private InputAction pauseAction;
         private bool isPaused;
+        private bool suppressSliderCallbacks;
 
         public bool IsPaused => isPaused;
 
@@ -48,30 +62,22 @@ namespace CyclesHell.UI
         {
             pauseAction?.Enable();
 
-            if (resumeButton != null)
-            {
-                resumeButton.onClick.AddListener(ResumeGame);
-            }
-
-            if (mainMenuButton != null)
-            {
-                mainMenuButton.onClick.AddListener(ReturnToMainMenu);
-            }
+            if (resumeButton != null) resumeButton.onClick.AddListener(ResumeGame);
+            if (restartLevelButton != null) restartLevelButton.onClick.AddListener(RestartCurrentLevel);
+            if (mainMenuButton != null) mainMenuButton.onClick.AddListener(ReturnToMainMenu);
+            if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(OnVolumeSliderChanged);
+            if (brightnessSlider != null) brightnessSlider.onValueChanged.AddListener(OnBrightnessSliderChanged);
         }
 
         private void OnDisable()
         {
             pauseAction?.Disable();
 
-            if (resumeButton != null)
-            {
-                resumeButton.onClick.RemoveListener(ResumeGame);
-            }
-
-            if (mainMenuButton != null)
-            {
-                mainMenuButton.onClick.RemoveListener(ReturnToMainMenu);
-            }
+            if (resumeButton != null) resumeButton.onClick.RemoveListener(ResumeGame);
+            if (restartLevelButton != null) restartLevelButton.onClick.RemoveListener(RestartCurrentLevel);
+            if (mainMenuButton != null) mainMenuButton.onClick.RemoveListener(ReturnToMainMenu);
+            if (volumeSlider != null) volumeSlider.onValueChanged.RemoveListener(OnVolumeSliderChanged);
+            if (brightnessSlider != null) brightnessSlider.onValueChanged.RemoveListener(OnBrightnessSliderChanged);
         }
 
         private void OnDestroy()
@@ -87,6 +93,9 @@ namespace CyclesHell.UI
         {
             isPaused = false;
             Time.timeScale = 1f;
+            GameSettingsManager.ApplySavedSettings();
+            SyncSlidersFromSettings();
+
             if (pausePanelRoot != null)
             {
                 pausePanelRoot.SetActive(false);
@@ -100,7 +109,12 @@ namespace CyclesHell.UI
                 return;
             }
 
-            // No abrir pausa si el jugador está muerto, viendo la intro/victoria o leyendo un expediente
+            // No abrir pausa durante cinemática final, muerte, intro/victoria o lectura de notas
+            if (FinalEscapeCutscene.IsPlayingCutscene)
+            {
+                return;
+            }
+
             if (playerHealth != null && playerHealth.IsDead)
             {
                 return;
@@ -153,9 +167,17 @@ namespace CyclesHell.UI
             if (playerHealth != null) playerHealth.HealInputBlocked = true;
             if (playerInteraction != null) playerInteraction.InputBlocked = true;
 
+            SyncSlidersFromSettings();
+
             if (pausePanelRoot != null)
             {
                 pausePanelRoot.SetActive(true);
+                pausePanelRoot.transform.SetAsLastSibling();
+            }
+
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
             }
         }
 
@@ -193,10 +215,23 @@ namespace CyclesHell.UI
             if (playerInteraction != null) playerInteraction.InputBlocked = false;
         }
 
+        public void RestartCurrentLevel()
+        {
+            isPaused = false;
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
+            Scene current = SceneManager.GetActiveScene();
+            SceneManager.LoadScene(current.buildIndex);
+        }
+
         public void ReturnToMainMenu()
         {
             isPaused = false;
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
@@ -207,6 +242,57 @@ namespace CyclesHell.UI
             else
             {
                 SceneManager.LoadScene(0);
+            }
+        }
+
+        private void SyncSlidersFromSettings()
+        {
+            suppressSliderCallbacks = true;
+
+            if (volumeSlider != null)
+            {
+                volumeSlider.minValue = 0f;
+                volumeSlider.maxValue = 1f;
+                volumeSlider.SetValueWithoutNotify(GameSettingsManager.MasterVolume);
+            }
+
+            if (brightnessSlider != null)
+            {
+                brightnessSlider.minValue = GameSettingsManager.MinBrightness;
+                brightnessSlider.maxValue = GameSettingsManager.MaxBrightness;
+                brightnessSlider.SetValueWithoutNotify(GameSettingsManager.Brightness);
+            }
+
+            suppressSliderCallbacks = false;
+            RefreshSliderLabels();
+        }
+
+        private void OnVolumeSliderChanged(float val)
+        {
+            if (suppressSliderCallbacks) return;
+            GameSettingsManager.SetMasterVolume(val);
+            RefreshSliderLabels();
+        }
+
+        private void OnBrightnessSliderChanged(float val)
+        {
+            if (suppressSliderCallbacks) return;
+            GameSettingsManager.SetBrightness(val);
+            RefreshSliderLabels();
+        }
+
+        private void RefreshSliderLabels()
+        {
+            if (volumeValueText != null)
+            {
+                volumeValueText.text = $"{Mathf.RoundToInt(GameSettingsManager.MasterVolume * 100f)}%";
+            }
+
+            if (brightnessValueText != null)
+            {
+                float b = GameSettingsManager.Brightness;
+                string sign = b >= 0f ? "+" : "";
+                brightnessValueText.text = string.Format(CultureInfo.InvariantCulture, "{0}{1:0.00} EV", sign, b);
             }
         }
     }

@@ -35,6 +35,7 @@ namespace CyclesHell.Audio
         private AudioClip fallbackKnock;
         private AudioClip fallbackWhisper;
         private AudioClip fallbackDistantWail;
+        private int lastDistantScreamIdx = -1;
 
         private void Awake()
         {
@@ -147,7 +148,7 @@ namespace CyclesHell.Audio
             AudioClip custom = category switch
             {
                 0 => PickRandomValid(childCryingClips),
-                1 => PickRandomValid(distantScreamClips),
+                1 => PickNonRepeatingScream(),
                 2 => PickRandomValid(woodCreakClips),
                 3 => PickRandomValid(whisperClips),
                 _ => PickRandomValid(knockingClips)
@@ -164,6 +165,36 @@ namespace CyclesHell.Audio
                 3 => fallbackWhisper,
                 _ => fallbackKnock
             };
+        }
+
+        private AudioClip PickNonRepeatingScream()
+        {
+            if (distantScreamClips != null && distantScreamClips.Length > 0)
+            {
+                int valid = 0;
+                for (int i = 0; i < distantScreamClips.Length; i++)
+                    if (distantScreamClips[i] != null) valid++;
+
+                if (valid == 1)
+                {
+                    for (int i = 0; i < distantScreamClips.Length; i++)
+                        if (distantScreamClips[i] != null) { lastDistantScreamIdx = i; return distantScreamClips[i]; }
+                }
+                else if (valid > 1)
+                {
+                    for (int tries = 0; tries < 10; tries++)
+                    {
+                        int idx = Random.Range(0, distantScreamClips.Length);
+                        if (distantScreamClips[idx] != null && idx != lastDistantScreamIdx)
+                        {
+                            lastDistantScreamIdx = idx;
+                            return distantScreamClips[idx];
+                        }
+                    }
+                }
+            }
+
+            return DynamicHorrorAudio.Instance != null ? DynamicHorrorAudio.Instance.GetNextScreamClip() : null;
         }
 
         private static AudioClip PickRandomValid(AudioClip[] array)

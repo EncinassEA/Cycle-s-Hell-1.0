@@ -3139,8 +3139,8 @@ MonoBehaviour:
   normalSpeedUnitsPerSec: 122
   fastForwardMultiplier: 3.8
   screenFadeImage: {fileID: 1101197701}
-  creditsMusicClip: {fileID: 0}
-  musicVolume: 0.45
+  creditsMusicClip: {fileID: 8300000, guid: c95fa409e5f570847ad58b287a8e5266, type: 3}
+  musicVolume: 0.72
 --- !u!4 &1176084888
 Transform:
   m_ObjectHideFlags: 0

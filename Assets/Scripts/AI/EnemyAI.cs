@@ -396,6 +396,7 @@ namespace CyclesHell.AI
 
         private void EnterState(EnemyState nextState)
         {
+            EnemyState prevState = currentState;
             currentState = nextState;
 
             switch (currentState)
@@ -422,6 +423,13 @@ namespace CyclesHell.AI
                     agent.speed = chaseSpeed;
                     agent.autoBraking = false;
                     timeSinceLastSeen = 0f;
+                    if (prevState == EnemyState.Patrol || prevState == EnemyState.Investigate)
+                    {
+                        if (DynamicHorrorAudio.Instance != null)
+                        {
+                            DynamicHorrorAudio.Instance.PlayIntenseScream(0.88f);
+                        }
+                    }
                     if (playerTransform != null)
                     {
                         lastKnownPlayerPos = playerTransform.position;
@@ -573,6 +581,11 @@ namespace CyclesHell.AI
             if (enemyAnimator != null)
             {
                 enemyAnimator.TriggerAttack();
+            }
+
+            if (DynamicHorrorAudio.Instance != null)
+            {
+                DynamicHorrorAudio.Instance.PlayIntenseScream(1.0f);
             }
 
             if (playerHealth != null)

@@ -45,6 +45,12 @@ namespace CyclesHell.Audio
         private AudioClip sfxEnemyScreech;
         private AudioClip sfxJumpscare;
         private AudioClip sfxClueFound;
+        private float externalAmbientDuck = 1f;
+
+        public void SetExternalAmbientDuck(float multiplier)
+        {
+            externalAmbientDuck = Mathf.Clamp01(multiplier);
+        }
 
         private void Awake()
         {
@@ -117,9 +123,10 @@ namespace CyclesHell.Audio
             bool paused = Time.timeScale <= 0.001f;
             bool dead = playerHealth != null && playerHealth.IsDead;
 
-            float targetAmb = (paused || dead) ? 0.05f : maxAmbientVolume;
+            float targetAmb = (paused || dead) ? 0.05f : maxAmbientVolume * externalAmbientDuck;
             float targetSus = 0f;
             float targetChs = 0f;
+            bool customChaseOwnsLayer = DynamicHorrorAudio.Instance != null && DynamicHorrorAudio.Instance.HasCustomChaseClip;
 
             if (!paused && !dead && enemyAI != null && playerTransform != null && enemyAI.gameObject.activeInHierarchy)
             {
@@ -128,21 +135,21 @@ namespace CyclesHell.Audio
 
                 if (st == EnemyState.Chase || st == EnemyState.Attack)
                 {
-                    targetChs = maxChaseVolume;
-                    targetSus = maxSuspenseVolume * 0.45f;
-                    targetAmb = maxAmbientVolume * 0.45f;
+                    targetChs = customChaseOwnsLayer ? 0f : maxChaseVolume;
+                    targetSus = customChaseOwnsLayer ? 0f : maxSuspenseVolume * 0.45f;
+                    targetAmb = maxAmbientVolume * 0.45f * externalAmbientDuck;
                 }
                 else if (st == EnemyState.Flee)
                 {
                     // Al huir del flash morado, la tensión baja gradualmente
-                    targetSus = maxSuspenseVolume * 0.25f;
+                    targetSus = maxSuspenseVolume * 0.25f * externalAmbientDuck;
                     targetChs = 0f;
                 }
                 else
                 {
                     float prox = 1f - Mathf.InverseLerp(2.5f, suspenseDistance, dist);
                     if (st == EnemyState.Investigate) prox = Mathf.Max(prox, 0.55f);
-                    targetSus = Mathf.Clamp01(prox) * maxSuspenseVolume;
+                    targetSus = Mathf.Clamp01(prox) * maxSuspenseVolume * externalAmbientDuck;
                 }
             }
 

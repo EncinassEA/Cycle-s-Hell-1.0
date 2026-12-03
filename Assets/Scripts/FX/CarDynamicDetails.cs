@@ -27,13 +27,33 @@ namespace CyclesHell.FX
         private Vector3 lastWorldPos;
         private bool wasMoving;
         private float courtesyBoostTimer;
+        private float wheelAngle;
+        private bool externalWheelControl;
+
+        public void SetExternalWheelControl(bool active)
+        {
+            externalWheelControl = active;
+        }
 
         private void Start()
         {
             lastWorldPos = transform.position;
+            wheelAngle = 0f;
+            ResetWheelsToRest();
             if (courtesyLight != null && !abandonedFlickerMode)
             {
                 courtesyLight.intensity = courtesyIdleIntensity;
+            }
+        }
+
+        private void ResetWheelsToRest()
+        {
+            if (wheelPivots == null) return;
+            for (int i = 0; i < wheelPivots.Length; i++)
+            {
+                Transform p = wheelPivots[i];
+                if (p == null || p.name == "Wheels") continue;
+                p.localRotation = Quaternion.identity;
             }
         }
 
@@ -49,18 +69,28 @@ namespace CyclesHell.FX
             Vector3 delta = currentPos - lastWorldPos;
             lastWorldPos = currentPos;
 
+            if (externalWheelControl) return;
+
+            float dt = Time.deltaTime;
+            if (dt <= 0.0001f) return;
+
+            // Ignorar teletransportes bruscos (ej. inicio de cinemática que coloca el carro 88m atrás)
+            if (delta.sqrMagnitude > 25f) return;
+
             float forwardDist = Vector3.Dot(delta, transform.forward);
-            bool movingNow = Mathf.Abs(forwardDist) > 0.0015f;
+            float speed = Mathf.Abs(forwardDist) / dt;
+            bool movingNow = speed > 0.01f;
 
             if (movingNow && wheelPivots != null && wheelRadius > 0.05f)
             {
-                float degrees = (forwardDist / wheelRadius) * Mathf.Rad2Deg;
+                wheelAngle = (wheelAngle + (forwardDist / wheelRadius) * Mathf.Rad2Deg) % 360f;
+                Quaternion spinRot = Quaternion.Euler(wheelAngle, 0f, 0f);
                 for (int i = 0; i < wheelPivots.Length; i++)
                 {
-                    if (wheelPivots[i] != null)
-                    {
-                        wheelPivots[i].Rotate(degrees, 0f, 0f, Space.Self);
-                    }
+                    Transform p = wheelPivots[i];
+                    if (p == null || p.name == "Wheels") continue;
+                    // Solo rotar sobre el eje X local del pivote; jamás tocar localPosition ni RotateAround
+                    p.localRotation = spinRot;
                 }
             }
 

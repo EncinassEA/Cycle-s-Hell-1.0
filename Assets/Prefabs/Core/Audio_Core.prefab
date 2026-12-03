@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3452048457257750626}
   - component: {fileID: 3162764604788569216}
+  - component: {fileID: 7091018639984370799}
   m_Layer: 0
   m_Name: Audio_Core
   m_TagString: Untagged
@@ -55,3 +56,30 @@ MonoBehaviour:
   maxAmbientVolume: 0.55
   maxSuspenseVolume: 0.48
   maxChaseVolume: 0.62
+  useIndustrialTunnelAmbience: 0
+--- !u!114 &7091018639984370799
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3442965916263643808}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d3e99f92de243a4189c0689ae1c86ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CyclesHell.Audio.DynamicHorrorAudio
+  chaseMusicClip: {fileID: 8300000, guid: 5aca380760edd504fa0887bdf67013d8, type: 3}
+  screamClips:
+  - {fileID: 8300000, guid: 03e97b37bbac59043a883e8586e75902, type: 3}
+  - {fileID: 8300000, guid: 8af59268a79ac1945a1cecd42b6a30c5, type: 3}
+  finaleCreditsClip: {fileID: 8300000, guid: c95fa409e5f570847ad58b287a8e5266, type: 3}
+  chaseTargetVolume: 0.78
+  chaseFadeInDuration: 0.4
+  chaseFadeOutDuration: 1.8
+  intenseScreamVolume: 0.88
+  distantScreamVolume: 0.65
+  screamCooldownSeconds: 2
+  enableAmbientDistantScreams: 1
+  minDistantScreamInterval: 35
+  maxDistantScreamInterval: 60

@@ -85,6 +85,11 @@ namespace CyclesHell.Interaction
                 HorrorAudioManager.Instance.PlayJumpscareStinger();
             }
 
+            if (DynamicHorrorAudio.Instance != null)
+            {
+                DynamicHorrorAudio.Instance.PlayIntenseScream(0.95f);
+            }
+
             if (playMetalSlamSound && localAudioSource != null && metalSlamClip != null)
             {
                 localAudioSource.PlayOneShot(metalSlamClip, 0.95f);

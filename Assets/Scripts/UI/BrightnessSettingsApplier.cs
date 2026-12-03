@@ -74,7 +74,7 @@ namespace CyclesHell.UI
             if (colorAdjustments != null)
             {
                 colorAdjustments.postExposure.overrideState = true;
-                colorAdjustments.postExposure.value = Mathf.Clamp(baselinePostExposure + GameSettingsManager.Brightness, -1.2f, 1.2f);
+                colorAdjustments.postExposure.value = Mathf.Clamp(baselinePostExposure + GameSettingsManager.Brightness, -1.5f, 2.0f);
             }
         }
     }

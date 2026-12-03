@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using CyclesHell.Camcorder;
+using CyclesHell.Gameplay;
 using CyclesHell.Player;
 using CyclesHell.Survival;
 using CyclesHell.UI;
@@ -50,6 +51,14 @@ namespace CyclesHell.Interaction
             if (!IsUnlocked)
             {
                 interactor.ShowStatusMessage("No puedo irme sin Ricardo. Activa el interruptor del Cuarto de Control para abrir su celda.");
+                return;
+            }
+
+            FinalEscapeCutscene escapeCutscene = FindAnyObjectByType<FinalEscapeCutscene>();
+            if (escapeCutscene != null)
+            {
+                hasEnded = true;
+                escapeCutscene.StartCutscene();
                 return;
             }
 
