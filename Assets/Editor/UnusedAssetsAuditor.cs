@@ -241,7 +241,7 @@ namespace CyclesHell.EditorTools
 
         /// <summary>
         /// Método seguro de limpieza. SOLO debe invocarse tras autorización explícita del usuario.
-        /// Borra archivos no usados mediante AssetDatabase.DeleteAsset y elimina carpetas vacías.
+        /// Borra archivos no usados mediante AssetDatabase.DeleteAssets y elimina carpetas vacías únicamente dentro de las rutas objetivo.
         /// </summary>
         /// <param name="dryRun">Si es true, no borra nada y solo reporta lo que borraría.</param>
         /// <param name="onlyTopFolders">Opcional: restringir limpieza únicamente a ciertas carpetas de primer nivel (ej. "Assets/FantasyEnvironments").</param>
@@ -254,17 +254,30 @@ namespace CyclesHell.EditorTools
                 filterSet = new HashSet<string>(onlyTopFolders.Select(NormalizePath), StringComparer.OrdinalIgnoreCase);
             }
 
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            long bytesBefore = MeasureAssetsBytes(Application.dataPath);
+
             var targets = new List<string>();
             long targetBytes = 0;
-            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            int skippedUserRootScenes = 0;
 
             foreach (string path in report.UnusedAssetPaths)
             {
-                if (filterSet != null && !filterSet.Contains(GetTopLevelFolder(path)))
+                string norm = NormalizePath(path);
+                string top = GetTopLevelFolder(norm);
+                if (filterSet != null && !filterSet.Contains(top))
                     continue;
 
-                targets.Add(path);
-                string full = Path.Combine(projectRoot, path);
+                // Seguridad extra: nunca borrar escenas .unity raíz en Assets/Scenes/ (sí borra demos en Assets/Scenes/ZNS3D/)
+                string[] parts = norm.Split('/');
+                if (parts.Length == 3 && top.Equals("Assets/Scenes", StringComparison.OrdinalIgnoreCase) && norm.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+                {
+                    skippedUserRootScenes++;
+                    continue;
+                }
+
+                targets.Add(norm);
+                string full = Path.Combine(projectRoot, norm);
                 if (File.Exists(full)) targetBytes += new FileInfo(full).Length;
             }
 
@@ -273,26 +286,48 @@ namespace CyclesHell.EditorTools
                 return $"[DRY RUN] Se borrarían {targets.Count} archivos no usados ({BytesToMB(targetBytes):F2} MB). No se eliminó ningún archivo.";
             }
 
-            int deleted = 0;
-            int failed = 0;
-            try
+            var failedPaths = new List<string>();
+            AssetDatabase.DeleteAssets(targets.ToArray(), failedPaths);
+            int deleted = targets.Count - failedPaths.Count;
+
+            // Eliminar carpetas vacías ÚNICAMENTE dentro de las carpetas objetivo (o en todo Assets/ si no hubo filtro)
+            int emptyDirsRemoved = 0;
+            if (filterSet != null)
             {
-                AssetDatabase.StartAssetEditing();
-                foreach (string path in targets)
+                foreach (string relDir in filterSet)
                 {
-                    if (AssetDatabase.DeleteAsset(path)) deleted++;
-                    else failed++;
+                    string absDir = Path.Combine(projectRoot, relDir);
+                    if (Directory.Exists(absDir))
+                    {
+                        emptyDirsRemoved += DeleteEmptyDirectoriesRecursive(absDir);
+                    }
                 }
             }
-            finally
+            else
             {
-                AssetDatabase.StopAssetEditing();
+                emptyDirsRemoved = DeleteEmptyDirectoriesRecursive(Application.dataPath);
             }
 
-            int emptyDirsRemoved = DeleteEmptyDirectoriesRecursive(Application.dataPath);
             AssetDatabase.Refresh();
+            long bytesAfter = MeasureAssetsBytes(Application.dataPath);
+            long freedBytes = bytesBefore - bytesAfter;
 
-            return $"Limpieza completada: {deleted} archivos eliminados ({BytesToMB(targetBytes):F2} MB liberados), {failed} fallidos, {emptyDirsRemoved} carpetas vacías eliminadas.";
+            return $"Limpieza completada: {deleted} archivos eliminados ({failedPaths.Count} fallidos, {skippedUserRootScenes} escenas raíz conservadas), " +
+                   $"{emptyDirsRemoved} carpetas vacías eliminadas. " +
+                   $"Antes: {BytesToMB(bytesBefore):N2} MB ({bytesBefore / (1024d * 1024d * 1024d):N2} GB) -> " +
+                   $"Después: {BytesToMB(bytesAfter):N2} MB ({bytesAfter / (1024d * 1024d * 1024d):N2} GB) | " +
+                   $"Liberado: {BytesToMB(freedBytes):N2} MB ({freedBytes / (1024d * 1024d * 1024d):N2} GB).";
+        }
+
+        private static long MeasureAssetsBytes(string assetsAbs)
+        {
+            long sum = 0;
+            foreach (string f in Directory.GetFiles(assetsAbs, "*", SearchOption.AllDirectories))
+            {
+                if (f.EndsWith(".meta", StringComparison.OrdinalIgnoreCase)) continue;
+                sum += new FileInfo(f).Length;
+            }
+            return sum;
         }
 
         public static string FormatReport(AuditReport report)
