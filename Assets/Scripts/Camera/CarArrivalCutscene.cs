@@ -45,6 +45,7 @@ namespace CyclesHell.Camcorder
         [SerializeField] private float phase2ShutoffDuration = 2.0f;
         [SerializeField] private float phase3CamcorderDuration = 2.0f;
         [SerializeField] private float phase4ExitDuration = 3.0f;
+        [SerializeField] private float driverDoorOpenAngle = 66f;
 
         [Header("Encuentro con Romario")]
         [SerializeField] private AllyFollower romarioFollower;
@@ -907,7 +908,8 @@ namespace CyclesHell.Camcorder
 
                     if (driverDoorPivot != null)
                     {
-                        float openAngle = Mathf.Lerp(0f, -62f, SmoothStep01(Mathf.Clamp01((u - 0.08f) / 0.20f)));
+                        // +Y gira el borde trasero (-Z local desde bisagra delantera-izquierda) hacia -X (exterior izquierdo del carro)
+                        float openAngle = Mathf.Lerp(0f, driverDoorOpenAngle, SmoothStep01(Mathf.Clamp01((u - 0.08f) / 0.20f)));
                         driverDoorPivot.localRotation = driverDoorClosedRot * Quaternion.Euler(0f, openAngle, 0f);
                     }
 
@@ -930,7 +932,7 @@ namespace CyclesHell.Camcorder
                         if (driverDoorPivot != null)
                         {
                             float closeU = SmoothStep01(Mathf.Clamp01((u - 0.48f) / 0.14f));
-                            float angle = Mathf.Lerp(-62f, 0f, closeU);
+                            float angle = Mathf.Lerp(driverDoorOpenAngle, 0f, closeU);
                             driverDoorPivot.localRotation = driverDoorClosedRot * Quaternion.Euler(0f, angle, 0f);
                         }
                         if (!doorSlamPlayed && u >= 0.60f)
