@@ -3,26 +3,28 @@ using UnityEngine;
 using CyclesHell.Audio;
 using CyclesHell.Camcorder;
 using CyclesHell.FX;
+using CyclesHell.Interaction;
 
 namespace CyclesHell.Gameplay
 {
     /// <summary>
-    /// Televisor CRT antiguo con estática analógica procedural en tiempo real ("SIN SEÑAL"),
-    /// luz fría parpadeante sobre las paredes y zumbido 3D.
-    /// Al acercarse el jugador (~2.5m frente a la TV, un solo uso):
-    /// 1) Acelera la estática (~0.5s).
-    /// 2) Destello perturbador de rostro/silueta distorsionada (~0.45s) + grito/golpe.
-    /// 3) El televisor truena y explota con chispas físicas rebotando, humo oscuro, CameraShake y pantalla rota/apagada.
+    /// Televisor CRT antiguo interactivo ([E] mediante IInteractable / Nuevo Input System):
+    /// - Mantiene su pantalla de interferencia animada en tiempo real ("SIN SEÑAL" con rayas, luz fría parpadeante y zumbido 3D) esperando al jugador.
+    /// - Al apuntarle de cerca muestra "[E] Apagar televisor".
+    /// - Al presionar [E] (un solo uso):
+    ///   1) Suena un clic seco de botón mecánico.
+    ///   2) La estática se dispara brevemente y aparece el rostro perturbador (~0.45s) + golpe sonoro.
+    ///   3) Inmediatamente la TV truena y explota con chispas físicas URP rebotando, humo oscuro, CameraShake y queda rota/apagada definitivamente.
     /// </summary>
-    public class HauntedTVScare : MonoBehaviour
+    public class HauntedTVScare : MonoBehaviour, IInteractable
     {
         [Header("Referencias de la TV")]
         [SerializeField] private Renderer screenRenderer;
         [SerializeField] private Light screenLight;
         [SerializeField] private Texture2D screamerFaceTexture;
 
-        [Header("Activación")]
-        [SerializeField] private float triggerDistance = 2.6f;
+        [Header("Interacción y Estática")]
+        [SerializeField] private string interactPrompt = "[E] Apagar televisor";
         [SerializeField] private float staticUpdateInterval = 0.045f;
         [SerializeField] private float baseLightIntensity = 1.65f;
 
@@ -31,6 +33,7 @@ namespace CyclesHell.Gameplay
         private Material screenMat;
         private AudioSource humSource;
         private AudioClip sfxStaticHum;
+        private AudioClip sfxButtonClick;
         private AudioClip sfxScreamer;
         private AudioClip sfxExplode;
 
@@ -44,9 +47,7 @@ namespace CyclesHell.Gameplay
         private bool exploded;
         private bool showingFace;
         private bool accelerateStatic;
-        private Transform playerTransform;
 
-        // Bitmap compacto 5x7 para quemar "SIN SENAL" sobre la estática CRT
         private static readonly string[] NoSignalGlyphs =
         {
             " ###  ### #   #    ###  #### #   #  ###  #   ",
@@ -97,6 +98,7 @@ namespace CyclesHell.Gameplay
             humSource.volume = 0.42f;
 
             sfxStaticHum = CreateCRTStaticLoopClip();
+            sfxButtonClick = CreatePowerButtonClickClip();
             sfxScreamer = CreateTVScreamerClip();
             sfxExplode = CreateTVExplosionClip();
 
@@ -117,6 +119,7 @@ namespace CyclesHell.Gameplay
             if (staticTex != null) Destroy(staticTex);
             if (screenMat != null) Destroy(screenMat);
             if (sfxStaticHum != null) Destroy(sfxStaticHum);
+            if (sfxButtonClick != null) Destroy(sfxButtonClick);
             if (sfxScreamer != null) Destroy(sfxScreamer);
             if (sfxExplode != null) Destroy(sfxExplode);
         }
@@ -127,7 +130,7 @@ namespace CyclesHell.Gameplay
 
             if (!showingFace && Time.time >= nextStaticUpdate)
             {
-                float interval = accelerateStatic ? staticUpdateInterval * 0.35f : staticUpdateInterval;
+                float interval = accelerateStatic ? staticUpdateInterval * 0.32f : staticUpdateInterval;
                 nextStaticUpdate = Time.time + interval;
                 UpdateStaticTexture(accelerateStatic);
             }
@@ -139,45 +142,47 @@ namespace CyclesHell.Gameplay
                 float mult = accelerateStatic ? Mathf.Lerp(0.6f, 2.2f, n) : Mathf.Lerp(0.55f, 1.25f, n);
                 screenLight.intensity = baseLightIntensity * mult;
             }
+        }
 
-            if (triggered) return;
+        // =========================================================================
+        // IInteractable (Activación EXCLUSIVA al presionar [E] apuntando a la TV)
+        // =========================================================================
+        public string GetInteractionPrompt(PlayerInteraction interactor)
+        {
+            return CanInteract(interactor) ? interactPrompt : string.Empty;
+        }
 
-            if (playerTransform == null)
-            {
-                GameObject p = GameObject.FindGameObjectWithTag("Player");
-                if (p != null) playerTransform = p.transform;
-                else if (Camera.main != null) playerTransform = Camera.main.transform;
-                if (playerTransform == null) return;
-            }
+        public bool CanInteract(PlayerInteraction interactor)
+        {
+            return !triggered && !exploded;
+        }
 
-            Vector3 toPlayer = playerTransform.position - transform.position;
-            float horizDist = new Vector2(toPlayer.x, toPlayer.z).magnitude;
-            if (horizDist <= triggerDistance && Mathf.Abs(toPlayer.y) <= 2.2f)
-            {
-                // Verificar que esté razonablemente al frente o cerca de la TV
-                TriggerTVScare();
-            }
+        public void Interact(PlayerInteraction interactor)
+        {
+            if (!CanInteract(interactor)) return;
+            TriggerTVScare();
         }
 
         public void TriggerTVScare()
         {
-            if (triggered) return;
+            if (triggered || exploded) return;
             triggered = true;
             StartCoroutine(TVScareRoutine());
         }
 
         private IEnumerator TVScareRoutine()
         {
-            // FASE 1 (~0.50s): Estática se acelera bruscamente
+            // FASE 1: Clic seco de botón + estática acelerada breve (~0.24s)
+            Play3DClip(sfxButtonClick, transform.position, 0.95f, 16f);
             accelerateStatic = true;
             if (humSource != null)
             {
-                humSource.pitch = 1.45f;
-                humSource.volume = 0.78f;
+                humSource.pitch = 1.50f;
+                humSource.volume = 0.80f;
             }
-            yield return new WaitForSeconds(0.50f);
+            yield return new WaitForSeconds(0.24f);
 
-            // FASE 2 (~0.45s): Rostro/silueta perturbadora en pantalla + grito distorsionado
+            // FASE 2 (~0.45s): Destello del rostro perturbador + golpe sonoro
             showingFace = true;
             if (screenMat != null && screamerFaceTexture != null)
             {
@@ -209,7 +214,7 @@ namespace CyclesHell.Gameplay
                 yield return null;
             }
 
-            // FASE 3: EXPLOSIÓN DEL CRT — chispas físicas rebotando, humo oscuro, shake y pantalla rota/muerta
+            // FASE 3: EXPLOSIÓN DEL CRT — chispas físicas URP, humo oscuro, CameraShake y apagado definitivo
             exploded = true;
             showingFace = false;
             if (humSource != null) humSource.Stop();
@@ -269,7 +274,6 @@ namespace CyclesHell.Gameplay
                 }
             }
 
-            // Caja oscura + texto "SIN SENAL" nítido estilo TV vieja
             if (showText)
             {
                 int boxX0 = textStartX - 6;
@@ -315,7 +319,6 @@ namespace CyclesHell.Gameplay
 
         private void SpawnExplosionVFX(Vector3 origin)
         {
-            // 1. Chispas físicas rebotando en el suelo
             GameObject sparkGo = new GameObject("TVExplosion_Sparks");
             sparkGo.transform.position = origin;
             ParticleSystem ps = sparkGo.AddComponent<ParticleSystem>();
@@ -355,7 +358,6 @@ namespace CyclesHell.Gameplay
             ps.Play();
             Destroy(sparkGo, 3.6f);
 
-            // 2. Humo oscuro ascendente tras cortocircuito
             GameObject smokeGo = new GameObject("TVExplosion_DarkSmoke");
             smokeGo.transform.position = origin + Vector3.up * 0.08f;
             ParticleSystem sps = smokeGo.AddComponent<ParticleSystem>();
@@ -394,6 +396,28 @@ namespace CyclesHell.Gameplay
             src.volume = volume;
             src.Play();
             Destroy(go, clip.length + 0.25f);
+        }
+
+        private static AudioClip CreatePowerButtonClickClip()
+        {
+            const int sr = 22050;
+            const float dur = 0.12f;
+            int n = Mathf.RoundToInt(sr * dur);
+            float[] data = new float[n];
+            uint rng = 77119u;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                float w = ((rng & 0xFFFF) / 32768f) - 1f;
+                float click1 = Mathf.Exp(-t * 95f) * (w * 0.80f + Mathf.Sin(2f * Mathf.PI * 1850f * t) * 0.55f);
+                float t2 = t - 0.032f;
+                float click2 = t2 >= 0f ? Mathf.Exp(-t2 * 110f) * (w * 0.55f + Mathf.Sin(2f * Mathf.PI * 1120f * t2) * 0.45f) : 0f;
+                data[i] = Mathf.Clamp(click1 + click2, -0.95f, 0.95f);
+            }
+            AudioClip c = AudioClip.Create("SFX_TVPowerButtonClick", n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
         }
 
         private static AudioClip CreateCRTStaticLoopClip()
