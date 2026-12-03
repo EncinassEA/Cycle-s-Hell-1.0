@@ -69,6 +69,7 @@ namespace CyclesHell.UI
         private void Start()
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
@@ -171,6 +172,7 @@ namespace CyclesHell.UI
         public void ReturnToMainMenu()
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 

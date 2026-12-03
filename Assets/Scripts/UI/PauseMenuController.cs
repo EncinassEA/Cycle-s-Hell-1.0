@@ -218,6 +218,8 @@ namespace CyclesHell.UI
         public void RestartCurrentLevel()
         {
             isPaused = false;
+            StopAllCoroutines();
+            if (pausePanelRoot != null) pausePanelRoot.SetActive(false);
             Time.timeScale = 1f;
             AudioListener.pause = false;
             Cursor.lockState = CursorLockMode.Locked;
@@ -230,6 +232,8 @@ namespace CyclesHell.UI
         public void ReturnToMainMenu()
         {
             isPaused = false;
+            StopAllCoroutines();
+            if (pausePanelRoot != null) pausePanelRoot.SetActive(false);
             Time.timeScale = 1f;
             AudioListener.pause = false;
             Cursor.lockState = CursorLockMode.None;
