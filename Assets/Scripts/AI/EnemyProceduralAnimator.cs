@@ -24,6 +24,8 @@ namespace CyclesHell.AI
         [Header("Ajustes")]
         [SerializeField] private float speedDampTime = 0.12f;
         [SerializeField] private float swayAmplitude = 0.035f;
+        [SerializeField] private bool aggressiveClownStyle = false;
+        [SerializeField] private float baseHunchPitch = 0f;
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsFleeingHash = Animator.StringToHash("IsFleeing");
@@ -106,14 +108,19 @@ namespace CyclesHell.AI
             if (visualRoot != null)
             {
                 float moveFactor = Mathf.Clamp01(speed / 2.0f);
-                float bobY = Mathf.Abs(Mathf.Sin(walkCycle)) * swayAmplitude * (0.25f + moveFactor);
-                float tiltZ = Mathf.Sin(walkCycle * 0.5f) * (isChasing ? 3.8f : 1.8f) * moveFactor;
+                float bobAmp = aggressiveClownStyle ? swayAmplitude * 1.45f : swayAmplitude;
+                float bobY = Mathf.Abs(Mathf.Sin(walkCycle)) * bobAmp * (0.25f + moveFactor);
+                float tiltZ = Mathf.Sin(walkCycle * 0.5f) * (isChasing ? (aggressiveClownStyle ? 6.2f : 3.8f) : (aggressiveClownStyle ? 3.2f : 1.8f)) * moveFactor;
+                float yawTwist = aggressiveClownStyle ? Mathf.Sin(walkCycle) * (isChasing ? 7.5f : 4.2f) * moveFactor : 0f;
 
                 float lungeZ = 0f;
+                float lungePitch = 0f;
                 if (lungeTimer > 0f)
                 {
                     lungeTimer -= dt;
-                    lungeZ = Mathf.Sin(Mathf.Clamp01(lungeTimer / 0.32f) * Mathf.PI) * 0.36f;
+                    float lSin = Mathf.Sin(Mathf.Clamp01(lungeTimer / 0.32f) * Mathf.PI);
+                    lungeZ = lSin * (aggressiveClownStyle ? 0.44f : 0.36f);
+                    lungePitch = aggressiveClownStyle ? lSin * 14f : 0f;
                 }
 
                 float recoilPitch = 0f;
@@ -126,28 +133,45 @@ namespace CyclesHell.AI
                     recoilShakeX = Mathf.Sin(t * 52f) * 0.09f * rNorm;
                 }
 
-                float leanPitch = isFleeing ? 12f : (isChasing ? 8f : 2f);
+                float leanPitch = baseHunchPitch + (isFleeing ? 12f : (isChasing ? (aggressiveClownStyle ? 13f : 8f) : (aggressiveClownStyle ? 6f : 2f)));
                 visualRoot.localPosition = defaultVisualLocalPos + new Vector3(recoilShakeX, bobY, lungeZ);
-                visualRoot.localRotation = defaultVisualLocalRot * Quaternion.Euler(leanPitch + recoilPitch, 0f, tiltZ);
+                visualRoot.localRotation = defaultVisualLocalRot * Quaternion.Euler(leanPitch + lungePitch + recoilPitch, yawTwist, tiltZ);
             }
 
             // Respaldo de extremidades si no existe un Animator activo con huesos
             bool useFallbackLimbs = modelAnimator == null || modelAnimator.runtimeAnimatorController == null;
             if (useFallbackLimbs)
             {
-                float swing = Mathf.Sin(walkCycle) * 28f * Mathf.Clamp01(speed / 2.5f);
+                float strideMag = aggressiveClownStyle ? 36f : 28f;
+                float swing = Mathf.Sin(walkCycle) * strideMag * Mathf.Clamp01(speed / 2.2f);
                 if (leftLegPivot != null) leftLegPivot.localRotation = Quaternion.Euler(swing, 0f, 0f);
                 if (rightLegPivot != null) rightLegPivot.localRotation = Quaternion.Euler(-swing, 0f, 0f);
-                if (leftArmPivot != null) leftArmPivot.localRotation = Quaternion.Euler(-swing * 0.8f, 0f, 5f);
-                if (rightArmPivot != null) rightArmPivot.localRotation = Quaternion.Euler(swing * 0.8f, 0f, -5f);
+                if (leftArmPivot != null)
+                {
+                    float leftPitch = aggressiveClownStyle
+                        ? (isChasing ? -34f - swing * 0.65f : -12f - swing * 0.75f)
+                        : (-swing * 0.8f);
+                    leftArmPivot.localRotation = Quaternion.Euler(leftPitch, 0f, aggressiveClownStyle ? 11f : 5f);
+                }
+                if (rightArmPivot != null && (!aggressiveClownStyle || !isChasing))
+                {
+                    float rightBase = aggressiveClownStyle ? -18f : 0f;
+                    rightArmPivot.localRotation = Quaternion.Euler(rightBase + swing * 0.55f, 0f, -7f);
+                }
             }
 
             if (headPivot != null)
             {
-                float twitch = Mathf.PerlinNoise(t * (isChasing ? 8f : 2.8f), 0.71f) > 0.78f
-                    ? (Mathf.PerlinNoise(t * 28f, 3.1f) * 2f - 1f) * 16f
-                    : Mathf.Sin(t * 1.4f) * 5f;
-                headPivot.localRotation = defaultHeadLocalRot * Quaternion.Euler(0f, 0f, twitch);
+                float spasmThresh = aggressiveClownStyle ? (isChasing ? 0.62f : 0.72f) : 0.78f;
+                float spasmAmp = aggressiveClownStyle ? (isChasing ? 26f : 18f) : 16f;
+                float roll = Mathf.PerlinNoise(t * (isChasing ? 9.5f : 3.4f), 0.71f) > spasmThresh
+                    ? (Mathf.PerlinNoise(t * 34f, 3.1f) * 2f - 1f) * spasmAmp
+                    : Mathf.Sin(t * (aggressiveClownStyle ? 2.1f : 1.4f)) * (aggressiveClownStyle ? 9f : 5f);
+                float yaw = aggressiveClownStyle
+                    ? (Mathf.PerlinNoise(t * 22f, 7.3f) > 0.76f ? (Mathf.PerlinNoise(t * 41f, 1.9f) * 2f - 1f) * 18f : Mathf.Sin(t * 1.1f) * 4f)
+                    : 0f;
+                float pitch = aggressiveClownStyle ? (isChasing ? -8f : -4f) : 0f;
+                headPivot.localRotation = defaultHeadLocalRot * Quaternion.Euler(pitch, yaw, roll);
             }
         }
     }
